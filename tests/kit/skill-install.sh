@@ -10,7 +10,7 @@ export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT
 mkdir -p "$HOME" "$TMP/my app" "$TMP/run"; cd "$TMP/run"
 skills() { npx --yes skills@1.5.18 "$@" </dev/null 2>&1; }
 
-LIST="$(skills add "$REPO" --list)"
+LIST="$(skills add "$REPO" --list)" || { echo "$LIST"; fail "the skills command cannot read this repository"; }
 case "$LIST" in *software-factory*) ;; *) echo "$LIST"; fail "the skill is not found" ;; esac
 case "$LIST" in *launch-check*|*rescue*) echo "$LIST"; fail "the kit's inner skills are offered on their own" ;; esac
 skills add "$REPO" --skill software-factory -g -a claude-code codex -y >"$TMP/log" || { cat "$TMP/log"; fail "did not install"; }
@@ -20,7 +20,7 @@ diff -r "$REPO/skills/software-factory" "$SKILL/" || fail "the installed copy is
 [ -f "$HOME/.agents/skills/software-factory/SKILL.md" ] || fail "not where Codex and Pi Roam look"
 
 cd "$TMP/my app"; git init -q -b main; echo '# My app' > README.md; git add -A; git commit -qm app
-bash "$SKILL/scripts/install.sh" "$PWD" >"$TMP/log" 2>&1 || { cat "$TMP/log"; fail "setting up a project failed"; }
+bash "$SKILL/scripts/install.sh" --yes "$PWD" >"$TMP/log" 2>&1 || { cat "$TMP/log"; fail "setting up a project failed"; }
 [ -z "$(find .agents/skills -type l ! -exec test -e {} \; -print)" ] || fail "links to nowhere"
 ./scripts/verify.sh >"$TMP/log" 2>&1 || { cat "$TMP/log"; fail "the checks do not run in the new project"; }
 echo "PASS: installs with one command, and that copy sets up a project"

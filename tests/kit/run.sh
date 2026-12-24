@@ -23,7 +23,7 @@ project() { # a small working app with the kit installed, on main
   echo '{"name":"app","type":"module","scripts":{"test":"node --test test/*.test.mjs","lint":"node --check src/math.mjs"}}' > package.json
   echo 'export const add = (a, b) => a + b;' > src/math.mjs
   printf 'import test from "node:test";\nimport assert from "node:assert";\nimport { add } from "../src/math.mjs";\ntest("adds", () => assert.equal(add(1, 2), 3));\ntest("zero", () => assert.equal(add(0, 0), 0));\n' > test/math.test.mjs
-  bash "$INSTALL" . >/dev/null 2>&1 || { echo "install failed"; exit 1; }
+  bash "$INSTALL" --yes . >/dev/null 2>&1 || { echo "install failed"; exit 1; }
   save "baseline"
 }
 task() { ./scripts/start-task.sh "${1:-feature}" >/dev/null; sleep 1; }
@@ -250,17 +250,18 @@ s_install() {
 mkdir "$TMP/$SECTION/existing"; cd "$TMP/$SECTION/existing" || exit 1; git init -q -b main; mkdir .claude
 echo 'My own rules' > AGENTS.md; echo 'My notes' > CLAUDE.md; echo 'node_modules' > .gitignore
 echo '{"model":"opus","permissions":{"deny":["Read(secret)"]},"hooks":{"Stop":[{"hooks":[{"type":"command","command":"mine.sh"}]}]}}' > .claude/settings.json
-run bash "$INSTALL" .; is 0 "installs into an existing project"
+run bash "$INSTALL" --yes .; is 0 "installs into an existing project"
 grep -q 'My own rules' AGENTS.md && grep -q 'My notes' CLAUDE.md && ok || bad "keeps the user's own instructions"
 OUT="$(cat .claude/settings.json)"; says 'mine.sh' "keeps the user's hooks"; says 'stop-verify-gate' "adds the kit's hooks"; says 'Read(secret)' "keeps the user's rules"; says '"model"' "keeps other settings"
 [ ! -e benchmarks ] && [ ! -e tests/kit ] && ok || bad "does not copy the kit's own tests"
-git add -A; cp -R . "$TMP/$SECTION/once"; bash "$INSTALL" . >/dev/null 2>&1; run diff -r -x .git . "$TMP/$SECTION/once"; is 0 "installing twice changes nothing"
+git add -A; cp -R . "$TMP/$SECTION/once"; bash "$INSTALL" --yes . >/dev/null 2>&1; run diff -r -x .git . "$TMP/$SECTION/once"; is 0 "installing twice changes nothing"
 mkdir -p .claude/agents; git -C "$REPO" show 2a849be:.claude/agents/architect.md > .claude/agents/architect.md 2>/dev/null || true; echo mine > .claude/agents/builder.md
-if [ -s .claude/agents/architect.md ]; then run bash "$INSTALL" .; [ ! -e .claude/agents/architect.md ] && ok || bad "removes an old kit agent nobody edited"; [ -f .claude/agents/builder.md ] && ok || bad "keeps an old agent the user edited"; fi
+if [ -s .claude/agents/architect.md ]; then run bash "$INSTALL" --yes .; [ ! -e .claude/agents/architect.md ] && ok || bad "removes an old kit agent nobody edited"; [ -f .claude/agents/builder.md ] && ok || bad "keeps an old agent the user edited"; fi
+for o in "" --dry-run "--dry-run --yes"; do mkdir -p "$TMP/$SECTION/look"; run bash "$INSTALL" $o "$TMP/$SECTION/look"; is 0 "previews (${o:-no option})"; says "STOP HERE" "the preview tells the agent to ask (${o:-no option})"; [ -z "$(ls -A "$TMP/$SECTION/look")" ] && ok || bad "the preview changes nothing (${o:-no option})"; done
 run bash "$INSTALL" --dry-rnu; is 2 "a mistyped option changes nothing"; run bash "$INSTALL" --help; is 0 "explains itself"
-run bash "$INSTALL" "$REPO"; is 1 "refuses its own repository"; run env HOME="$PWD" bash "$INSTALL" .; is 1 "refuses the home folder"
+run bash "$INSTALL" "$REPO"; is 1 "refuses its own repository"; run env HOME="$PWD" bash "$INSTALL" --yes .; is 1 "refuses the home folder"
 mkdir -p "$TMP/$SECTION/copy" "$TMP/$SECTION/my shop"; cp -R "$SKILL" "$TMP/$SECTION/copy/sf"; cd "$TMP/$SECTION/my shop" || exit 1; mkdir -p .agents/skills/mine; echo hi > .agents/skills/mine/SKILL.md
-run bash "$TMP/$SECTION/copy/sf/scripts/install.sh" "$PWD"; is 0 "works from a copy of the skill folder alone"
+run bash "$TMP/$SECTION/copy/sf/scripts/install.sh" --yes "$PWD"; is 0 "works from a copy of the skill folder alone"
 [ -f .agents/skills/rescue/SKILL.md ] && [ -f .agents/skills/mine/SKILL.md ] && ok || bad "other tools find the kit's skills next to yours"
 OUT="$(grep -n CLAUDE_ "$SKILL/SKILL.md")"; [ -z "$OUT" ] && ok || bad "the skill does not depend on Claude Code"
 OUT="$(find "$REPO" -name SKILL.md -not -path "$SKILL/*" -not -path '*/.git/*')"; [ -z "$OUT" ] && ok || bad "only one skill is offered"
@@ -317,6 +318,7 @@ cd "$KIT" || exit 1; local f n s
 for f in .claude/skills/*/SKILL.md "$SKILL/SKILL.md"; do
   n="$(basename "$(dirname "$f")")"; OUT="$f"
   grep -qx "name: $n" "$f" && grep -q '^description: .*\(Use\|before\|when\)' "$f" && ok || bad "$n says what it is and when to use it"
+  OUT="$(awk '/^---$/{n++; next} n==1' "$f" | grep -E '^[a-z-]+: [^"].*: |^[a-z-]+: [^"].* #')"; [ -z "$OUT" ] && ok || bad "$n has a header every tool can read (no colon or # inside a value)"
   [ "$(wc -w < "$f")" -le 550 ] && ok || bad "$n is 550 words or fewer"
 done
 for s in $(awk '/^---$/{n++; next} n%2==1 && /^  - /{print $2}' .claude/agents/*.md | sort -u) $(grep -ohE '`[a-z-]+` skill' AGENTS.md .claude/skills/*/SKILL.md | tr -d '`' | awk '{print $1}' | sort -u); do

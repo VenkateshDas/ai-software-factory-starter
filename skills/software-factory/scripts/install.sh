@@ -1,28 +1,31 @@
 #!/usr/bin/env bash
-# install.sh — Adds the software factory to one project, or updates it. No network, no questions asked.
+# install.sh — Adds the software factory to one project, or updates it. Without --yes it only shows a preview. No network.
 
 set -euo pipefail
 usage() { cat <<'EOF'
-Usage: install.sh [--dry-run] [project-folder]
+Usage: install.sh [--yes] [project-folder]
 
 Adds the AI Software Factory to a new or existing project (default: the current folder).
 Run it again to update. Your own files are added to, never replaced.
 
-  --dry-run   list what would change and change nothing
-  --help      show this
+  (no option)  preview: list what would change and change nothing. --dry-run does the same
+  --yes        install. Only after the owner of the project saw the preview and agreed
+  --help       show this
 
 Exit codes: 0 done, 1 could not install (the message says why), 2 wrong option
 EOF
 }
 SKILL="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 KIT="$SKILL/assets/project"
-DRY=0; DEST="."; FOLDERS=0
+DRY=1; YES=0; DEST="."; FOLDERS=0
 for a in "$@"; do case "$a" in
-  --dry-run) DRY=1 ;;
+  --dry-run) YES=-9 ;;
+  --yes) YES=$((YES + 1)) ;;
   -h|--help) usage; exit 0 ;;
   -*) echo "Unknown option: $a" >&2; usage >&2; exit 2 ;;
   *) DEST="$a"; FOLDERS=$((FOLDERS + 1)) ;;
 esac; done
+[ $YES -le 0 ] || DRY=0 # --dry-run wins over --yes
 [ $FOLDERS -le 1 ] || { echo "Give one project folder. If its name has spaces, put it in quotes." >&2; exit 2; }
 [ -f "$KIT/AGENTS.md" ] || { echo "This copy of the skill is incomplete ($KIT is missing). Install the skill again." >&2; exit 1; }
 [ -d "$DEST" ] || { echo "No such folder: $DEST" >&2; exit 1; }
@@ -46,7 +49,8 @@ append() { # append <file> <marker> <text>
   [ $DRY = 1 ] || printf '\n%s\n' "$3" >> "$DEST/$1"
 }
 
-echo "Installing the AI Software Factory into $DEST"
+if [ $DRY = 1 ]; then echo "Preview: what the AI Software Factory would change in $DEST"
+else echo "Installing the AI Software Factory into $DEST"; fi
 cd "$KIT"
 find .claude/agents .claude/hooks .claude/skills .codex/agents scripts .githooks .semgrep -type f ! -name .DS_Store | sort | while IFS= read -r f; do put "$f"; done
 # Files older versions installed. Removed only if you never edited them.
@@ -109,6 +113,14 @@ if (text !== old) {
 }
 JS
 
-if [ $DRY = 1 ]; then echo "Dry run: nothing was changed."; exit 0; fi
+if [ $DRY = 1 ]; then
+  cat <<EOF
+
+Nothing was changed. This was only a preview.
+AGENT: STOP HERE. Tell the user in plain words what this would add, ask "Shall I go ahead?", and end your reply.
+Asking you to set it up was not that yes: they had not seen this yet. After they answer yes, run it again with --yes.
+EOF
+  exit 0
+fi
 echo "Installed. Setting up..."
 cd "$DEST" && bash ./scripts/bootstrap.sh || true

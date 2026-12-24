@@ -50,7 +50,7 @@ prepare_workspace() {
   git -C "$dest" init -q -b main
 
   if [ "$arm" = "factory" ]; then
-    "$ROOT_DIR/skills/software-factory/scripts/install.sh" "$dest" >/dev/null
+    "$ROOT_DIR/skills/software-factory/scripts/install.sh" --yes "$dest" >/dev/null
   fi
 
   (

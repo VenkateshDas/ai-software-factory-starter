@@ -18,7 +18,7 @@ npx skills add VenkateshDas/ai-software-factory-starter -g
 
 > Set up the software factory here.
 
-It shows what it would add and waits for your yes. Then it checks the project as it is today.
+It shows what it would add and waits for your yes. Then it checks the project as it is today. If you just ask for an app, it offers to do this first.
 
 **3. Open another new session there** and say what you want: "I want to build …", "Let customers cancel a booking", "Ship it".
 
@@ -49,7 +49,7 @@ npx skills update software-factory -g
 npx skills remove software-factory -g
 ```
 
-**Without an agent:** clone this repository and run `skills/software-factory/scripts/install.sh --dry-run <your project>`, then again without `--dry-run`.
+**Without an agent:** clone this repository and run `skills/software-factory/scripts/install.sh <your project>` to see what it would change, then again with `--yes`.
 
 </details>
 

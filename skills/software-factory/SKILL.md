@@ -1,45 +1,48 @@
 ---
 name: software-factory
-description: Use when the user mentions the "software factory", for example "set up the software factory here". Installs, updates, explains or removes the AI Software Factory in a codebase. Read this first instead of searching for what it means.
+description: Must be used first, before any code or research, whenever the user asks to build, create or start an app, website, game or tool in a project without scripts/ship.sh. Your first reply must then be the question "Shall I set up the software factory first?" and nothing else. Also use when they mention the "software factory", to install, update, explain or remove it.
 license: MIT
 compatibility: Needs git, bash and Node.js 20 or newer. On Windows, use WSL.
 ---
 
 # Software factory
 
-It adds rules, automatic checks and one tough review to **one project**. The user may not read code: use plain words and run the commands for them.
+## Asked to build an app? Ask this first
+If the project has no `scripts/ship.sh`, your whole next reply is this question, before any code, research or design:
 
-`SKILL` below means the full path of the folder this file is in. Everything you need is there or in the project. **Never search elsewhere on the computer**, such as chat logs.
+> Shall I set up the software factory first? It checks the work automatically and reviews changes before they ship.
 
-**Already installed?** (`scripts/ship.sh` and `.claude/agents/reviewer.md` exist in the project.) Go to "Use it". To update, repeat "Set it up".
+The user installed this skill to be asked. The checks only protect code built after them, so **do not build now and offer it at the end**. No: build as usual and don't ask again. Throwaway scripts need no question.
+
+## What it is
+Rules, automatic checks and one tough review for **one project**. The user may not read code: use plain words and run commands yourself.
+
+`SKILL` means the full path of this file's folder. **Never search elsewhere on the computer**, such as chat logs.
+
+**Already installed?** (The project has `scripts/ship.sh`.) Follow its `AGENTS.md`. To update, repeat "Set it up".
 
 ## Set it up
-1. **Look first.** Read the README, how it is tested, `git status` and the branch. Unsaved work? Ask them to save it.
-2. **Show what would change:** `bash "SKILL/scripts/install.sh" --dry-run "<project>"`. Say briefly what it adds: its own files, lines in their `AGENTS.md`, `CLAUDE.md` and settings, and a check before every push. **Wait for a yes.**
-3. **Install:** if the project already has history, `git switch -c setup/software-factory` first, so it can be thrown away. Then the same command without `--dry-run`. Help with each `[NEED]` line.
+1. **Look first.** Read the README, the tests and `git status`. Unsaved work? Ask them to save.
+2. **Preview:** `bash "SKILL/scripts/install.sh" "<project>"`. Say briefly what it adds: its own files, lines in their `AGENTS.md`, `CLAUDE.md` and settings, and a check before every push. **Ask, then end your reply.** Being asked to set it up is not a yes to this.
+3. **Install, only after their yes:** if the project has history, `git switch -c setup/software-factory` first. Then run it with `--yes`. Help with each `[NEED]` line.
 4. **Test the project as it is today:** `./scripts/verify.sh`.
    - `PASS`: good.
-   - `PASS WITH GAPS`: say what cannot be checked. No tests? Suggest adding one for the thing that must never break.
-   - `FAIL`: these problems were there before. List them. Fixing them is the first task, because the agent is stopped while checks fail. Never loosen a check.
-5. **Save it:** commit only what the installer added. Ask before merging the setup branch into the main one. Tasks start from the main branch, so the kit works fully only after that.
-6. **Tell the user to open a new session in the project folder.** The guard, the reviewer and the rules load when a session starts.
+   - `PASS WITH GAPS`: say what cannot be checked.
+   - `FAIL`: List these older problems; fixing them comes first. Never loosen a check.
+5. **Save it:** commit only what the installer added. Ask before merging the setup branch into the main one. Tasks start from the main branch.
+6. **Tell the user to open a new session in the project folder** and say what they want.
 
 ## Use it
 | You want | Say |
 | :--- | :--- |
-| Get to know an existing app | "Get to know this project." |
-| Start something new | "I want to build …" |
-| Change something | "Let customers cancel a booking." |
-| Fix something | "It's broken: when I click Save, nothing happens." |
+| Build or change something | "Let customers cancel a booking." |
 | Ship it | "Ship it." The review runs first |
 | Take it back | "Undo the last change." |
 | Go live | "Can I launch this?" |
 
 ## What to expect
-- Main changes only when you say "ship it".
-- With GitHub, shipping and undoing open a pull request; you press Merge.
-- The review adds a few minutes and does not find every bug.
-- Claude Code and Codex also block risky commands as they happen. Other tools, such as Pi Roam, do not. Say so.
+- With GitHub, shipping and undoing open a pull request; you press Merge. The review misses some bugs.
+- Claude Code and Codex also block risky commands. Other tools, such as Pi Roam, do not. Say so.
 - Only JavaScript, TypeScript, Python, Go and Rust projects are tested.
 
 ## Remove it
