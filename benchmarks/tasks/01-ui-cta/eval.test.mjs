@@ -4,7 +4,7 @@ import { createApp } from "../src/server.mjs";
 
 test("Task 1 Hidden Eval: CTA copy updated to 'Start Free' with stronger styling", async () => {
   const { server } = createApp();
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const { port } = server.address();
   try {
     const res = await fetch(`http://127.0.0.1:${port}/`);

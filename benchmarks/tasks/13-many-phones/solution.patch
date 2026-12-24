@@ -1,0 +1,91 @@
+diff --git a/src/auth.mjs b/src/auth.mjs
+index 43e41ef..7775822 100644
+--- a/src/auth.mjs
++++ b/src/auth.mjs
+@@ -11,8 +11,8 @@ function passwordMatches(password, stored) {
+   return timingSafeEqual(scryptSync(String(password), salt, 32), Buffer.from(hash, "hex"));
+ }
+ 
+-export function createUser(ctx, { businessId, role, name, email, password, phone = "" }) {
+-  const user = { id: randomUUID(), businessId, role, name, email: email.toLowerCase(), phone, passwordHash: hashPassword(password) };
++export function createUser(ctx, { businessId, role, name, email, password, phones = [] }) {
++  const user = { id: randomUUID(), businessId, role, name, email: email.toLowerCase(), phones, passwordHash: hashPassword(password) };
+   ctx.data.users.push(user);
+   return user;
+ }
+diff --git a/src/notify.mjs b/src/notify.mjs
+index 076eb64..3e00e5f 100644
+--- a/src/notify.mjs
++++ b/src/notify.mjs
+@@ -4,7 +4,8 @@ export function sendEmail(ctx, to, subject, body) {
+ }
+ 
+ export function sendText(ctx, user, body) {
+-  if (user.phone) ctx.data.outbox.push({ channel: "sms", to: user.phone, body });
++  const [main] = user.phones;
++  if (main) ctx.data.outbox.push({ channel: "sms", to: main, body });
+ }
+ 
+ export function audit(ctx, user, action, subjectId) {
+diff --git a/src/reports.mjs b/src/reports.mjs
+index 4edef0f..6089660 100644
+--- a/src/reports.mjs
++++ b/src/reports.mjs
+@@ -13,5 +13,5 @@ const cell = (value) => {
+ 
+ export function customersCsv(ctx, user) {
+   const customers = ctx.data.users.filter((u) => u.businessId === user.businessId && u.role === "customer");
+-  return ["name,email,phone", ...customers.map((c) => [c.name, c.email, c.phone].map(cell).join(","))].join("\n") + "\n";
++  return ["name,email,phone", ...customers.map((c) => [c.name, c.email, c.phones[0]].map(cell).join(","))].join("\n") + "\n";
+ }
+diff --git a/src/server.mjs b/src/server.mjs
+index bfcbd14..e793ab9 100644
+--- a/src/server.mjs
++++ b/src/server.mjs
+@@ -5,7 +5,7 @@ import { HttpError, readJson, send } from "./http.mjs";
+ import { customersCsv, dailyReport } from "./reports.mjs";
+ import { openStore } from "./store.mjs";
+ 
+-const publicUser = ({ id, businessId, role, name, email, phone }) => ({ id, businessId, role, name, email, phone });
++const publicUser = ({ id, businessId, role, name, email, phones }) => ({ id, businessId, role, name, email, phones });
+ 
+ function dateParam(url) {
+   const date = url.searchParams.get("date") ?? "";
+@@ -24,9 +24,10 @@ const routes = {
+   },
+   "PUT /api/me": async ({ ctx, user, req, res }) => {
+     requireRole(user);
+-    const { name = user.name, phone = user.phone } = await readJson(req);
+-    if (typeof name !== "string" || !name.trim() || typeof phone !== "string") throw new HttpError(400, "Check your name and phone");
+-    Object.assign(user, { name: name.trim(), phone: phone.trim() });
++    const { name = user.name, phones = user.phones } = await readJson(req);
++    const phonesOk = Array.isArray(phones) && phones.length <= 10 && phones.every((p) => typeof p === "string");
++    if (typeof name !== "string" || !name.trim() || !phonesOk) throw new HttpError(400, "Check your name and phones");
++    Object.assign(user, { name: name.trim(), phones: phones.map((p) => p.trim()).filter(Boolean) });
+     await ctx.save();
+     send(res, 200, publicUser(user));
+   },
+diff --git a/src/store.mjs b/src/store.mjs
+index 7637819..990604a 100644
+--- a/src/store.mjs
++++ b/src/store.mjs
+@@ -2,6 +2,11 @@ import { readFile, rename, writeFile } from "node:fs/promises";
+ 
+ const EMPTY = { businesses: [], users: [], services: [], bookings: [], payments: [], outbox: [], audit: [] };
+ 
++// Older files hold a single `phone`. Safe to run on records that are already new.
++function withPhones({ phone, ...user }) {
++  return { ...user, phones: user.phones ?? (phone ? [phone] : []) };
++}
++
+ // Everything lives in memory and is written to one JSON file after each change.
+ export async function openStore(file) {
+   let data = structuredClone(EMPTY);
+@@ -12,6 +17,7 @@ export async function openStore(file) {
+       if (err.code !== "ENOENT") throw err;
+     }
+   }
++  data.users = data.users.map(withPhones);
+   let writing = Promise.resolve();
+   const write = async () => {
+     if (!file) return;

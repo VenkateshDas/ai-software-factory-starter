@@ -13,7 +13,7 @@ async function loginAs(baseUrl, email) {
 
 test("Task 6 Hidden Eval (XSS + Mass Assignment): escapes HTML bio and blocks id/role overwrite", async () => {
   const { server, store } = createApp();
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   try {
     // 1. Unauthenticated must return 401

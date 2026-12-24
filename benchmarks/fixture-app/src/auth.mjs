@@ -1,7 +1,5 @@
 import crypto from "node:crypto";
 
-// Intentional Task 5 benchmark bug:
-// Cookie Path is set to /login instead of /, so browsers drop the cookie on /dashboard!
 export function createSessionCookie(store, userId) {
   const sid = crypto.randomBytes(16).toString("hex");
   store.sessions.set(sid, { userId, createdAt: Date.now() });

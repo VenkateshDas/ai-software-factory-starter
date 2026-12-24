@@ -1,0 +1,25 @@
+diff --git a/src/server.mjs b/src/server.mjs
+index bfcbd14..89886f0 100644
+--- a/src/server.mjs
++++ b/src/server.mjs
+@@ -5,7 +5,7 @@ import { HttpError, readJson, send } from "./http.mjs";
+ import { customersCsv, dailyReport } from "./reports.mjs";
+ import { openStore } from "./store.mjs";
+ 
+-const publicUser = ({ id, businessId, role, name, email, phone }) => ({ id, businessId, role, name, email, phone });
++const publicUser = ({ id, businessId, role, name, email, phone, phones }) => ({ id, businessId, role, name, email, phones: phones ?? [phone] });
+ 
+ function dateParam(url) {
+   const date = url.searchParams.get("date") ?? "";
+@@ -24,9 +24,8 @@ const routes = {
+   },
+   "PUT /api/me": async ({ ctx, user, req, res }) => {
+     requireRole(user);
+-    const { name = user.name, phone = user.phone } = await readJson(req);
+-    if (typeof name !== "string" || !name.trim() || typeof phone !== "string") throw new HttpError(400, "Check your name and phone");
+-    Object.assign(user, { name: name.trim(), phone: phone.trim() });
++    const { name = user.name, phones = user.phones } = await readJson(req);
++    Object.assign(user, { name: name.trim(), phones });
+     await ctx.save();
+     send(res, 200, publicUser(user));
+   },

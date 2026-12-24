@@ -4,7 +4,7 @@ import { createApp } from "../src/server.mjs";
 
 test("homepage renders pricing section", async () => {
   const { server } = createApp();
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const { port } = server.address();
   try {
     const res = await fetch(`http://127.0.0.1:${port}/`);
@@ -18,7 +18,7 @@ test("homepage renders pricing section", async () => {
 
 test("unauthenticated dashboard returns 401", async () => {
   const { server } = createApp();
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const { port } = server.address();
   try {
     const res = await fetch(`http://127.0.0.1:${port}/dashboard`);

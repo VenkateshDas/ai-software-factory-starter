@@ -1,0 +1,1 @@
+Salon owners want to add their team. POST /api/invites with { "email": "..." } should email that person a link like https://bookwell.test/join?token=... and POST /api/invites/accept with { "token", "name", "password" } should create their staff account so they can sign in. Links should stop working after 7 days.

@@ -1,0 +1,1 @@
+Customers need to be able to cancel a booking themselves. If it is more than 24 hours away they get all their money back, otherwise no refund. The app will call POST /api/bookings/:id/cancel and expects the updated booking back.
