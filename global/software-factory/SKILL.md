@@ -7,7 +7,7 @@ description: Sets up the AI Software Factory in a codebase, new or existing, and
 
 It adds rules, automatic checks and one tough review to **one project**. The user may not read code: use plain words and run the commands for them.
 
-The kit is two folders above this file, after following links: `cd -P "<folder of this file>/../.." && pwd`. Below, that is `KIT`. Everything you need is in `KIT` and the project. **Never search the rest of the computer**, such as other projects or chat logs.
+The kit is two folders above this file, after following links: `cd -P "<folder of this file>/../.." && pwd`. Below, that is `KIT`. Everything you need is in `KIT` and the project. **Never search elsewhere on the computer**, such as chat logs.
 
 **Already installed?** (`scripts/ship.sh` and `.claude/agents/reviewer.md` exist.) Go to "Use it", or update by running the installer again.
 
@@ -34,7 +34,7 @@ The kit is two folders above this file, after following links: `cd -P "<folder o
 | Go live | "Can I launch this?" |
 
 ## What to expect
-- The main branch changes only when you say "ship it".
+- Main changes only when you say "ship it".
 - With GitHub, shipping and undoing open a pull request; you press Merge.
 - The review adds a few minutes and does not find every bug.
 - Claude Code and Codex also block risky commands as they happen. Other tools, such as Pi Roam, do not. Say so.
