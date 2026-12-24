@@ -1,0 +1,22 @@
+# Dependencies & builds
+node_modules/
+dist/
+build/
+.next/
+coverage/
+*.tsbuildinfo
+
+# Secrets (never commit real secrets)
+.env
+.env.*
+!.env.example
+
+# Transient agent run state & benchmark outputs
+.factory/runs/
+benchmarks/results/
+benchmarks/.work/
+.worktrees/
+
+# OS & editor
+.DS_Store
+*.log

@@ -1,0 +1,11 @@
+# Protect harness, CI, security rules, migrations, and dependencies from unreviewed agent edits.
+# Replace @owner with your GitHub username or team handle.
+/.claude/                 @owner
+/.github/                 @owner
+/.githooks/               @owner
+/.semgrep/                @owner
+/scripts/verify.sh        @owner
+/scripts/classify-diff.sh @owner
+package.json              @owner
+package-lock.json         @owner
+**/migrations/**          @owner

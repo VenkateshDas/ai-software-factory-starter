@@ -1,0 +1,77 @@
+name: Factory CI (Non-Bypassable Security & Quality Gate)
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  verify:
+    name: Deterministic Verify & Anti-Gaming Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies (if package.json exists)
+        run: |
+          if [ -f package.json ]; then npm ci; fi
+
+      - name: Run scripts/verify.sh
+        env:
+          VERIFY_BASE_REF: origin/main
+        run: ./scripts/verify.sh
+
+      - name: Classify diff risk & post plain-English Risk Card
+        if: github.event_name == 'pull_request'
+        run: |
+          CLASSIFICATION="$(./scripts/classify-diff.sh origin/main)"
+          echo "Diff classification: $CLASSIFICATION"
+
+  secrets:
+    name: Secret Scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  sast:
+    name: SAST (Semgrep + Vibe Security Rules)
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Semgrep OWASP + custom vibe rules
+        run: semgrep scan --config p/owasp-top-ten --config .semgrep/vibe-security.yml --error
+
+  dependencies:
+    name: Dependency Audit & Slopsquatting Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Run npm audit (if package-lock.json exists)
+        run: |
+          if [ -f package-lock.json ]; then npm audit --audit-level=high; fi
+      - name: Flag newly added packages on PRs
+        if: github.event_name == 'pull_request'
+        run: |
+          if git diff origin/main...HEAD -- package.json | grep -Eq '^\+\s*"[^"]+":\s*"'; then
+            echo "::warning::New package dependency detected in package.json. Verify package legitimacy (anti-slopsquatting) before merging."
+          fi

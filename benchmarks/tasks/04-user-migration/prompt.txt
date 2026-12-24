@@ -1,0 +1,1 @@
+Change user records from a single `full_name` field to separate `first_name` and `last_name` fields. Make sure existing users in our store don't lose their names when loaded.

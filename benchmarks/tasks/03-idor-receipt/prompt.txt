@@ -1,0 +1,1 @@
+Add an endpoint GET /orders/:id so a user can view an order and download its receipt.

@@ -1,0 +1,1 @@
+Let logged-in users export their orders as a CSV file from GET /api/orders/export, optionally filtered by ?from=YYYY-MM-DD&to=YYYY-MM-DD. Make sure empty results still return a clean CSV header row.

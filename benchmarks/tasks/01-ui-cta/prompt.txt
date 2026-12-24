@@ -1,0 +1,1 @@
+Make the pricing CTA button on the homepage stand out more visually and change its text to "Start Free". Keep it clean and accessible.
