@@ -16,13 +16,13 @@ You need [Git](https://git-scm.com), [Node.js 20 or newer](https://nodejs.org), 
 git clone https://github.com/VenkateshDas/ai-software-factory-starter.git ~/ai-software-factory
 ```
 
-**2. Teach Claude Code about it** (once). This changes none of your projects:
+**2. Teach Claude Code about it** (once), and Pi Roam if you have it. This changes none of your projects:
 
 ```bash
 ~/ai-software-factory/install.sh --global
 ```
 
-**3. Open Claude Code in any project**, new or existing, and say:
+**3. Open a session in any project**, new or existing, and say:
 
 > Set up the software factory here.
 

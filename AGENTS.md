@@ -53,7 +53,7 @@ Risk is never lower than what `classify-diff.sh` says. For Red, also give a safe
 When the user says to ship:
 
 1. Commit, then run `./scripts/classify-diff.sh`. If `code_review` is false (only words, styling or tests changed), go to step 4.
-2. **One tough review.** Call `@reviewer` once with the `run_dir`, `base_sha`, head commit, `focus` and `reasons`. In Claude Code its answer is saved for you as `<run_dir>/03-review.json`; never write that file yourself. In Codex, save the reply unedited. Do not review after each request, only here.
+2. **One tough review.** Call `@reviewer` once with the `run_dir`, `base_sha`, head commit, `focus` and `reasons`. In Claude Code its answer is saved for you as `<run_dir>/03-review.json`; never write that file yourself. In Codex, save the reply unedited. In other tools, start one fresh subagent, tell it to follow `.claude/agents/reviewer.md`, and save its reply unedited. Do not review after each request, only here.
 3. On `FAIL`, turn each proof into a failing test, fix the cause and commit. **A proven way to lose money, private data or saved data is fixed before shipping, even if it was there before.** Then ask for a check of the fix, at most twice. If a fix changes what the user approved, show them again first.
 4. `./scripts/ship.sh "Plain summary"`. It refuses a missing, failed or outdated review, and any proven loss.
 5. Tell the user what the review tried, and anything it found and you fixed.

@@ -260,6 +260,9 @@ mkdir "$TMP/$SECTION/home"; run env HOME="$TMP/$SECTION/home" bash "$KIT/install
 L="$TMP/$SECTION/home/.claude/skills/software-factory"; [ -f "$L/SKILL.md" ] && [ "$(cd -P "$L/../.." && pwd)" = "$(cd -P "$KIT" && pwd)" ] && ok || bad "the skill can find the kit"
 run env HOME="$TMP/$SECTION/home" bash "$KIT/install.sh" --global; is 0 "and can be added again"
 rm "$L"; mkdir "$L"; run env HOME="$TMP/$SECTION/home" bash "$KIT/install.sh" --global; is 1 "never replaces a skill of yours"
+rmdir "$L"; mkdir -p "$TMP/$SECTION/home/.config/pi"; run env HOME="$TMP/$SECTION/home" bash "$KIT/install.sh" --global; says "Pi Roam" "adds the skill to Pi Roam when it is there"
+[ -f "$TMP/$SECTION/home/.config/pi/skills/software-factory/SKILL.md" ] && ok || bad "where Pi Roam looks for it"
+OUT="$(grep -n CLAUDE_ "$KIT/global/software-factory/SKILL.md")"; [ -z "$OUT" ] && ok || bad "the quickstart does not depend on Claude Code"
 run bash "$KIT/install.sh" "$KIT"; is 1 "refuses to install into itself"
 }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # install.sh [project-folder] — Adds the factory to a new or existing project. Safe to run again to update.
 #   --dry-run   show what would happen and change nothing
-# install.sh --global    — Adds only the "software-factory" skill to your own Claude Code, so you can say
+# install.sh --global    — Adds only the "software-factory" skill to your own Claude Code (and Pi Roam, if you have it), so you can say
 #                          "set up the software factory here" in any project. No project is changed.
 #
 # Your own files are never overwritten: AGENTS.md, CLAUDE.md, .gitignore and settings are added to, not replaced.
@@ -10,15 +10,22 @@
 set -euo pipefail
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [ "${1:-}" = --global ]; then
-  LINK="$HOME/.claude/skills/software-factory"
-  if [ -e "$LINK" ] || [ -L "$LINK" ]; then
-    [ -L "$LINK" ] || { echo "You already have your own skill at $LINK. Move it away first." >&2; exit 1; }
-    rm "$LINK"
+  add_link() {
+    local link="$1/software-factory"
+    if [ -e "$link" ] || [ -L "$link" ]; then
+      [ -L "$link" ] || { echo "You already have your own skill at $link. Move it away first." >&2; exit 1; }
+      rm "$link"
+    fi
+    mkdir -p "$1"
+    ln -s "$KIT/global/software-factory" "$link"
+  }
+  add_link "$HOME/.claude/skills"
+  if [ -d "$HOME/.config/pi" ] || [ -d "$HOME/Library/Application Support/Pi" ]; then
+    add_link "$HOME/.config/pi/skills"
+    echo "Added to Pi Roam too."
   fi
-  mkdir -p "$(dirname "$LINK")"
-  ln -s "$KIT/global/software-factory" "$LINK"
   echo "Installed. Keep this folder where it is: $KIT"
-  echo "Open a new Claude Code session in any project and say: Set up the software factory here."
+  echo "Open a new session in any project and say: Set up the software factory here."
   exit 0
 fi
 DRY=0; DEST="."

@@ -7,13 +7,13 @@ description: Sets up the AI Software Factory in a codebase, new or existing, and
 
 It adds rules, automatic checks and one tough review to **one project**. The user may not read code: use plain words and run the commands for them.
 
-The kit is in the folder this prints: `cd -P "${CLAUDE_SKILL_DIR}/../.." && pwd`. Below, `KIT` means that folder.
+The kit is two folders above this file, after following links: `cd -P "<folder of this file>/../.." && pwd`. Below, that is `KIT`. Everything you need is in `KIT` and the project. **Never search the rest of the computer**, such as other projects or chat logs.
 
 **Already installed?** (`scripts/ship.sh` and `.claude/agents/reviewer.md` exist.) Go to "Use it", or update by running the installer again.
 
 ## Set it up
 1. **Look first.** Read the README, how it is tested, `git status` and the branch. Unsaved work? Ask the user to save it or set it aside first.
-2. **Show what would change:** `KIT/install.sh --dry-run <project>`. Say in two sentences what it adds: files in `.claude/`, `.codex/`, `.githooks/`, `.github/` and `scripts/`, a few lines in their own `AGENTS.md`, `CLAUDE.md` and settings, and a check before every push. **Wait for a yes.**
+2. **Show what would change:** `KIT/install.sh --dry-run <project>`. Say in two sentences what it adds: its own files, a few lines in their `AGENTS.md`, `CLAUDE.md` and settings, and a check before every push. **Wait for a yes.**
 3. **Install:** if the project already has history, `git switch -c setup/software-factory` first, so it can be thrown away. Then `KIT/install.sh <project>`. Help with each `[NEED]` line.
 4. **Test the project as it is today:** `./scripts/verify.sh`.
    - `PASS`: good.
@@ -29,17 +29,16 @@ The kit is in the folder this prints: `cd -P "${CLAUDE_SKILL_DIR}/../.." && pwd`
 | Start something new | "I want to build …" |
 | Change something | "Let customers cancel a booking." |
 | Fix something | "It's broken: when I click Save, nothing happens." |
-| Ship it | "Ship it." The review runs now. Anything it proves is fixed first |
+| Ship it | "Ship it." The review runs first |
 | Take it back | "Undo the last change." |
 | Go live | "Can I launch this?" |
 
-**A good first test:** ask for one small, real change, try it, then say "ship it" and see what the review finds.
-
 ## What to expect
 - The main branch changes only when you say "ship it".
-- With GitHub connected, shipping and undoing open a pull request, and you press Merge.
+- With GitHub, shipping and undoing open a pull request; you press Merge.
 - The review adds a few minutes and does not find every bug.
-- JavaScript, TypeScript, Python, Go and Rust projects are tested. Others get only the safety checks.
+- Claude Code and Codex also block risky commands as they happen. Other tools, such as Pi Roam, do not. Say so.
+- Only JavaScript, TypeScript, Python, Go and Rust projects are tested.
 
 ## Remove it
 Not merged yet: switch back to the main branch, delete `setup/software-factory` after the user agrees, and run `git config --unset core.hooksPath`. Already merged: revert the setup commit as a normal change, then run the same command.
