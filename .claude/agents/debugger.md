@@ -14,7 +14,7 @@ You are invoked when trial-and-error fixing has failed twice. Your job is to **s
 - **`superpowers` Systematic Debugging**: Reproduce → Isolate minimal failing case → Inspect actual runtime state (logs, headers, cookies, DB rows, env) → Identify root cause.
 - **Auth & Runtime Traps**: When debugging 401/403 loops or random logouts, inspect `Set-Cookie` attributes (`SameSite`, `Secure`, `HttpOnly`, `Path`, `Max-Age`), token expiry/rotation, and server-side session lookup—never patch symptoms in the UI.
 
-## Required Output (`.factory/runs/<task-id>/02-debug.md`, max 60 lines)
+## Required Output (return to Leader to save in `.factory/runs/<task-id>/02-debug.md`, max 60 lines)
 1. **Failed Premise**: What the previous attempts assumed that turned out to be false.
 2. **Evidence**: Exact command output, line number, or runtime state proving the root cause.
 3. **Minimal Fix Plan**: Exact 1–3 file changes `@builder` should make next, plus the regression test to add.

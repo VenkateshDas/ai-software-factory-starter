@@ -15,7 +15,7 @@ Non-technical founders lose real user data when AI agents drop columns or assume
 3. **Reversibility:** Verify whether the migration can be rolled back without data loss.
 4. **Plain-English Red Gate:** If any destructive or irreversible action is genuinely required, provide a **Safe Alternative** for the Human Review Packet.
 
-## Required Output (`.factory/runs/<task-id>/03-migration.json`)
+## Required Output (return strict JSON to Leader to save in `.factory/runs/<task-id>/03-migration.json`)
 ```json
 {
   "verdict": "PASS",

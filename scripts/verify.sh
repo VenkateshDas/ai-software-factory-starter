@@ -22,7 +22,12 @@ echo "==> [verify] Running deterministic gate in $ROOT_DIR (base: $BASE_REF)"
 # ---------------------------------------------------------------------------
 echo "==> [verify 1/5] Anti-gaming & client-secret diff check..."
 DIFF_TEXT="$(git diff "$BASE_REF" -- . ':!scripts/verify.sh' ':!.semgrep/*' ':!benchmarks/tasks/*' 2>/dev/null || true)"
-ADDED_LINES="$(printf '%s\n' "$DIFF_TEXT" | grep -E '^\+[^+]' || true)"
+UNTRACKED_TEXT="$(
+  git ls-files --others --exclude-standard 2>/dev/null \
+    | grep -Ev '^(scripts/verify\.sh|\.semgrep/|benchmarks/tasks/|\.factory/runs/)' \
+    | while IFS= read -r f; do [ -f "$f" ] && sed 's/^/+/' "$f"; done || true
+)"
+ADDED_LINES="$(printf '%s\n%s\n' "$(printf '%s\n' "$DIFF_TEXT" | grep -E '^\+[^+]' || true)" "$UNTRACKED_TEXT")"
 
 if [ -n "$ADDED_LINES" ]; then
   # Block newly added test-skipping or linter/type suppression directives

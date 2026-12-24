@@ -25,7 +25,14 @@ CHANGED_FILES="$(
   } | sort -u | grep -v '^$' || true
 )"
 
-DIFF_CONTENT="$(git diff "$BASE_REF" 2>/dev/null || true)"
+DIFF_CONTENT="$(
+  {
+    git diff "$BASE_REF" 2>/dev/null || true
+    git ls-files --others --exclude-standard 2>/dev/null \
+      | grep -Ev '^\.factory/runs/' \
+      | while IFS= read -r f; do [ -f "$f" ] && cat "$f"; done || true
+  }
+)"
 
 code_review=false
 security_audit=false

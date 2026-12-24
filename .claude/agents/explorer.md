@@ -11,7 +11,7 @@ Your job is to scout the repository quickly and return a compact map so expensiv
 
 ## Rules
 - Never modify files or propose architecture.
-- Return at most **40 lines** written to `.factory/runs/<task-id>/00-map.md`:
+- Return at most **40 lines** (the Leader will save it to `.factory/runs/<task-id>/00-map.md`):
   1. Relevant file paths (grouped by feature/slice)
   2. Existing patterns/types to reuse (file:line)
   3. Test runner & verification commands found

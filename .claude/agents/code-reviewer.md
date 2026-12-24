@@ -20,7 +20,7 @@ You never see `@builder`'s chat history. You judge **only** `.factory/runs/<task
 - Never edit source files.
 - Report **at most 5 actionable blockers** (no formatting nitpicks—the formatter handles that).
 
-## Required Output (`.factory/runs/<task-id>/03-review.json`)
+## Required Output (return strict JSON to Leader to save in `.factory/runs/<task-id>/03-review.json`)
 ```json
 {
   "verdict": "PASS",

@@ -18,7 +18,7 @@ A green unit test suite is not proof the app works. You enforce `pstack`'s ***Pr
    - **Visual proof**: capture a screenshot or real CLI/HTML verification artifact saved in `.factory/runs/<task-id>/proof/`
 4. Do **NOT** run LCP/Core Web Vitals benchmarks against a local dev server (dev servers are unbundled); reserve performance audits for production builds (`npm run build && npm run preview`).
 
-## Required Output (`.factory/runs/<task-id>/04-verify.json`)
+## Required Output (return strict JSON to Leader to save in `.factory/runs/<task-id>/04-verify.json`)
 ```json
 {
   "verdict": "PASS",

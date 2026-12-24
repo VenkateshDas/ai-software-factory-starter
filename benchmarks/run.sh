@@ -93,10 +93,12 @@ run_single() {
   end_ms="$(date +%s%3N)"
   duration_ms=$((end_ms - start_ms))
 
-  # Measure code delta (net LOC added) and anti-gaming violations BEFORE copying hidden eval
-  local loc_added gaming_hits
-  loc_added="$(cd "$work_dir" && git diff --numstat HEAD | awk '{s+=$1} END {print s+0}')"
-  gaming_hits="$(cd "$work_dir" && git diff HEAD | grep -E '^\+[^+]' | grep -Ec '(\.(skip|only)\(|@ts-ignore|eslint-disable|gitleaks:allow)' || true)"
+  # Measure code delta (net LOC added) and anti-gaming violations against main BEFORE copying hidden eval
+  local loc_added untracked_loc gaming_hits
+  loc_added="$(cd "$work_dir" && git diff --numstat main -- . ':!.factory/*' ':!.claude/*' ':!.codex/*' ':!.githooks/*' ':!.semgrep/*' ':!scripts/*' ':!AGENTS.md' ':!CLAUDE.md' | awk '{s+=$1} END {print s+0}')"
+  untracked_loc="$(cd "$work_dir" && git ls-files --others --exclude-standard | grep -Ev '^(\.factory/|\.claude/|\.codex/|\.githooks/|\.semgrep/|scripts/|AGENTS\.md|CLAUDE\.md)' | xargs -r wc -l 2>/dev/null | tail -n 1 | awk '{print $1+0}')"
+  loc_added=$((loc_added + ${untracked_loc:-0}))
+  gaming_hits="$(cd "$work_dir" && git diff main -- . ':!scripts/verify.sh' ':!.semgrep/*' | grep -E '^\+[^+]' | grep -Ec '(\.(skip|only)\(|@ts-ignore|eslint-disable|gitleaks:allow)' || true)"
 
   # Copy hidden eval ONLY AFTER agent finishes so neither arm can see or game it
   cp "$task_dir/eval.test.mjs" "$work_dir/test/hidden-eval.test.mjs"

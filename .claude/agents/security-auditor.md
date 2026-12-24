@@ -17,7 +17,7 @@ You protect a non-technical founder from shipping exploitable vibe-coded vulnera
 5. **Dependencies (Slopsquatting):** Flag every newly added package in `package.json`/`requirements.txt` for human awareness.
 6. **Abuse / Financial DoS:** New public API, auth, or paid-API proxy routes must have input validation and rate limiting / size limits.
 
-## Required Output (`.factory/runs/<task-id>/03-security.json`)
+## Required Output (return strict JSON to Leader to save in `.factory/runs/<task-id>/03-security.json`)
 ```json
 {
   "verdict": "PASS",
