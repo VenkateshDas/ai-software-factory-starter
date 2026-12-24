@@ -18,7 +18,7 @@ npx skills add VenkateshDas/ai-software-factory-starter -g
 
 > Set up the software factory here.
 
-It shows what it would add and waits for your yes. Then it checks the project as it is today. If you just ask for an app, it offers to do this first.
+It shows what it would add and waits for your yes. Then it checks the project as it is today. Asking for an app can start it too, but not every AI model notices. Naming the software factory always works better.
 
 **3. Open another new session there** and say what you want: "I want to build …", "Let customers cancel a booking", "Ship it".
 
@@ -53,7 +53,7 @@ npx skills remove software-factory -g
 
 </details>
 
-The skill never replaces your own files. In Pi Roam, start your message with `@software-factory` if the agent doesn't pick it up.
+The skill never replaces your own files. In Pi Roam, start your message with `@software-factory`.
 
 In Codex, trust the project and approve the hooks once with `/hooks`. Without that, the live guardrails are off and only the check before pushing remains.
 
