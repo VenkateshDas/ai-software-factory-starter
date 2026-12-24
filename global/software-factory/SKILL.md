@@ -13,11 +13,11 @@ The kit is in the folder this prints: `cd -P "${CLAUDE_SKILL_DIR}/../.." && pwd`
 
 ## Set it up
 1. **Look first.** Read the README, how it is tested, `git status` and the branch. Unsaved work? Ask the user to save it or set it aside first.
-2. **Show what would change:** `KIT/install.sh --dry-run <project>`. Say in two sentences what it adds: files in `.claude/`, `.codex/`, `.githooks/`, `.github/` and `scripts/`, a few lines in their own `AGENTS.md`, `CLAUDE.md` and settings, and a check before every push. Point out any `update` line for a file that was theirs. **Wait for a yes.**
+2. **Show what would change:** `KIT/install.sh --dry-run <project>`. Say in two sentences what it adds: files in `.claude/`, `.codex/`, `.githooks/`, `.github/` and `scripts/`, a few lines in their own `AGENTS.md`, `CLAUDE.md` and settings, and a check before every push. **Wait for a yes.**
 3. **Install:** if the project already has history, `git switch -c setup/software-factory` first, so it can be thrown away. Then `KIT/install.sh <project>`. Help with each `[NEED]` line.
 4. **Test the project as it is today:** `./scripts/verify.sh`.
    - `PASS`: good.
-   - `PASS WITH GAPS`: say what cannot be checked. No tests? Suggest a first task: test the one thing that must never break.
+   - `PASS WITH GAPS`: say what cannot be checked. No tests? Suggest adding one for the thing that must never break.
    - `FAIL`: these problems were there before. List them. Fixing them is the first task, because the agent is stopped while checks fail. Never loosen a check.
 5. **Save it:** commit only what the installer added. Ask before merging the setup branch into the main one. Tasks start from the main branch, so the kit works fully only after that.
 6. **Tell the user to open a new session in the project folder.** The guard, the reviewer and the rules load when a session starts.
@@ -37,7 +37,7 @@ The kit is in the folder this prints: `cd -P "${CLAUDE_SKILL_DIR}/../.." && pwd`
 
 ## What to expect
 - The main branch changes only when you say "ship it".
-- With GitHub connected, shipping and undoing open a pull request, and you press Merge. Without it, both happen on this computer.
+- With GitHub connected, shipping and undoing open a pull request, and you press Merge.
 - The review adds a few minutes and does not find every bug.
 - JavaScript, TypeScript, Python, Go and Rust projects are tested. Others get only the safety checks.
 
