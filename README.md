@@ -164,3 +164,7 @@ The kit's engineering skills are adapted from the best public sets, including [p
 ## Credits
 
 Ideas from [ponytail](https://github.com/DietrichGebert/ponytail) (lean code), [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan (engineering principles), [Matt Pocock's skills](https://github.com/mattpocock/skills) (bug diagnosis, testing, two-sided review), [superpowers](https://github.com/obra/superpowers) by Jesse Vincent (test-first, systematic debugging), [gstack](https://github.com/garrytan/gstack) by Garry Tan (proven findings only), OpenAI and Thoughtworks writing on harness engineering, and Benovedoz and Milan Jovanović on review and upgrade safety.
+
+## License
+
+[MIT](LICENSE). Parts adapted from other projects keep their own notices, listed in [third-party notices](skills/software-factory/assets/project/.claude/skills/THIRD_PARTY_NOTICES.md).
