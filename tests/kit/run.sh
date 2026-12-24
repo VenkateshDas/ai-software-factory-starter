@@ -264,6 +264,7 @@ run bash "$KIT/install.sh" "$KIT"; is 1 "refuses to install into itself"
 }
 
 s_codex() {
+OUT="$(grep -nE "uses: " "$KIT"/.github/workflows/*.yml | grep -vE "@[0-9a-f]{40}( |$)")"; [ -z "$OUT" ] && ok || bad "GitHub steps are pinned to exact versions"
 cd "$KIT" && run ./scripts/sync-codex.sh --check; is 0 "Codex agents match the Claude agents"
 }
 
