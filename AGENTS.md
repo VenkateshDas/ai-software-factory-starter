@@ -29,8 +29,7 @@ Do **not** wake all subagents on every prompt. Wake only what the task requires:
 
 **Stage 3 — Post-Diff Routing (Deterministic):**
 Run `./scripts/classify-diff.sh` and wake **only** the specialists listed in its JSON output (in parallel):
-- `code_review: true` → `@code-reviewer` (`03-review.json`)
-- `security_audit: true` → `@security-auditor` (`03-security.json`)
+- `code_review: true` (or `security_audit: true`) → `@reviewer` (`03-review.json`; pass `security_audit` flag so code + security run in **one pass**)
 - `migration_guard: true` → `@data-migration-guard` (`03-migration.json`)
 - `ui_verify: true` → `@verifier` (`04-verify.json`)
 

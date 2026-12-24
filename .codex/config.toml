@@ -9,7 +9,7 @@ sandbox_mode = "workspace-write"
 # Abstract model tiers mapped to OpenAI models for specialist roles:
 # - fast      (@explorer)
 # - standard  (@builder, @verifier)
-# - reasoning (@architect, @debugger, @code-reviewer, @security-auditor, @data-migration-guard)
+# - reasoning (@architect, @debugger, @reviewer, @data-migration-guard)
 
 [profiles.fast]
 model = "codex-mini-latest"

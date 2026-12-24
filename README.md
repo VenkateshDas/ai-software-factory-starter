@@ -23,8 +23,7 @@ STAGE 2: DETERMINISTIC FLOOR (0 LLM tokens)
 
 STAGE 3: POST-DIFF ROUTING (scripts/classify-diff.sh reads `git diff`)
 ├─ Docs / Copy only        ──► Done! (0 reviewers woken)
-├─ Code changed            ──► Wake @code-reviewer (ponytail review + unslop)
-├─ Touches auth/api/env    ──► ALSO wake @security-auditor (parallel)
+├─ Code / Auth / API       ──► Wake @reviewer (unified ponytail + security audit in 1 pass)
 ├─ Touches migrations/sql  ──► ALSO wake @data-migration-guard (parallel)
 └─ Touches UI/components   ──► ALSO wake @verifier (live preview + screenshot)
                                  │
@@ -61,13 +60,13 @@ Then start **Claude Code** (`claude`) or **OpenAI Codex** (`codex`) in this repo
 ├── .claude/
 │   ├── settings.json                # Hardened SessionStart, PreToolUse, PostToolUse, Stop hooks + permissions.deny
 │   ├── hooks/                       # Deterministic hook scripts (format-only, safe Stop gate, safety guard)
-│   └── agents/                      # 8 on-demand specialist subagents (0 tokens until routed)
+│   ├── skills/                      # Built-in offline skills (ponytail-lean, pstack-principles, verify-app, correct-harness)
+│   └── agents/                      # 7 on-demand specialist subagents (0 tokens until routed)
 │       ├── explorer.md              # Fast repo scout (Haiku / fast tier)
 │       ├── architect.md             # Plain-English interviewer + spec author (Reasoning tier)
 │       ├── builder.md               # Lean TDD implementer (Standard tier)
 │       ├── debugger.md              # Root-cause specialist on 2nd failure (Reasoning tier)
-│       ├── code-reviewer.md         # Simplicity & spec critic (Reasoning tier)
-│       ├── security-auditor.md      # OWASP / IDOR / secrets / rate-limit auditor (Reasoning tier)
+│       ├── reviewer.md              # Unified Code + AppSec/OWASP/IDOR reviewer in 1 pass (Reasoning tier)
 │       ├── data-migration-guard.md  # Reversible migrations & upgrade-path guard (Reasoning tier)
 │       └── verifier.md              # Live app E2E, console/network & a11y proof (Standard tier)
 ├── scripts/

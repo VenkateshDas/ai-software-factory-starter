@@ -50,7 +50,7 @@ fi
 
 changed_count="$(printf '%s\n' "$CHANGED_FILES" | wc -l | tr -d ' ')"
 
-# Non-doc code changes trigger @code-reviewer
+# Non-doc code changes trigger unified @reviewer
 if printf '%s\n' "$CHANGED_FILES" | grep -Evq '\.(md|txt|png|jpg|jpeg|svg|gif|ico)$'; then
   code_review=true
   reasons+=("Non-documentation files modified")
@@ -62,7 +62,7 @@ if printf '%s\n' "$CHANGED_FILES" | grep -Eq '(\.(tsx|jsx|css|scss|html|vue|svel
   reasons+=("Frontend or UI files modified")
 fi
 
-# Security-sensitive paths or diff patterns trigger @security-auditor
+# Security-sensitive paths or diff patterns enable AppSec checklist inside @reviewer
 if printf '%s\n' "$CHANGED_FILES" | grep -Eiq '(auth|login|session|cookie|jwt|oauth|rbac|permission|billing|stripe|payment|webhook|middleware|server\.|api/|routes/|package\.json|package-lock\.json|pnpm-lock\.yaml|requirements\.txt|\.env|security)' \
    || printf '%s\n' "$DIFF_CONTENT" | grep -Eiq '(authorization|set-cookie|jwt|stripe|password|secret|token|req\.params|req\.body|dangerouslySetInnerHTML|innerHTML|eval\(|child_process)'; then
   security_audit=true
