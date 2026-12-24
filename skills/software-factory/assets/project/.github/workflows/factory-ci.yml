@@ -1,0 +1,81 @@
+name: Factory checks
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+env:
+  # What this change is compared with
+  BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+
+jobs:
+  verify:
+    name: Tests, types, secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Pick the comparison point
+        run: git cat-file -e "$BASE^{commit}" 2>/dev/null || echo "BASE=$(git rev-parse HEAD^ 2>/dev/null || git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: New packages really exist
+        run: node scripts/check-deps.mjs "$BASE"
+      - name: Install packages
+        run: |
+          corepack enable
+          git ls-files 'package.json' '*/package.json' | while IFS= read -r f; do
+            (
+              cd "$(dirname "$f")"
+              if   [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile
+              elif [ -f yarn.lock ]; then yarn install --immutable || yarn install --frozen-lockfile
+              elif [ -f bun.lock ] || [ -f bun.lockb ]; then npx --yes bun install --frozen-lockfile
+              elif [ -f package-lock.json ]; then npm ci
+              fi
+            ) < /dev/null || exit 1
+          done
+          if [ -f requirements.txt ]; then pip install -r requirements.txt pytest ruff
+          elif [ -f pyproject.toml ]; then pip install -e . pytest ruff; fi
+      - name: Verify
+        run: VERIFY_BASE_REF="$BASE" ./scripts/verify.sh
+      - name: Risk card
+        if: always()
+        run: |
+          ./scripts/classify-diff.sh "$BASE" | jq -r '
+            "## Risk: \(.risk_level | ascii_upcase)", "", (.reasons[] | "- " + .),
+            "", "Needs: " + ([if .code_review then "a review before shipping (\(.focus | join(", ")))" else empty end, if .ui_verify then "try it in a browser" else empty end] | if length == 0 then "nothing special" else join(", ") end)' >> "$GITHUB_STEP_SUMMARY"
+          if [ -f .factory/runs/last-verify.json ]; then
+            jq -r '"", "**Checks:** \(.status)", (.gaps[] | "- Not checked: " + .)' .factory/runs/last-verify.json >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Known holes in packages
+        run: |
+          git ls-files 'package-lock.json' '*/package-lock.json' | while IFS= read -r f; do
+            (cd "$(dirname "$f")" && npm audit --omit=dev --audit-level=high) || exit 1
+          done
+
+  secrets:
+    name: Secrets in history
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  security:
+    name: Security patterns
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: semgrep scan --config p/owasp-top-ten --config .semgrep/vibe-security.yml --error

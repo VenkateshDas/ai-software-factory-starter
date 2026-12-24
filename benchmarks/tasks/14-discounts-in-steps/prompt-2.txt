@@ -1,0 +1,1 @@
+People are abusing the discount codes. Each customer should only be able to use a code once. Owners also want to limit how many times a code can be used in total, with an optional "maxUses" when they create it.

@@ -1,0 +1,1 @@
+Now let customers cancel a booking with POST /api/bookings/:id/cancel. More than 24 hours ahead they get their money back, otherwise nothing. If they used a discount code and got their money back, they should be able to use the code again.

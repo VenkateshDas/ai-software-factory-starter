@@ -1,0 +1,1 @@
+Customers keep asking to save more than one phone number. Let PUT /api/me take { "phones": ["...", "..."] } and have GET /api/me return phones, with the main one first. Everybody must keep the number they already have.

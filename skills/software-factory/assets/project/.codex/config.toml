@@ -1,0 +1,9 @@
+# Codex settings for this project. They apply once you trust the project in Codex.
+# The model is left to your own Codex default. Agents are in .codex/agents, hooks in .codex/hooks.json.
+
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[mcp_servers.chrome-devtools]
+command = "npx"
+args = ["-y", "chrome-devtools-mcp@1.17.0"]

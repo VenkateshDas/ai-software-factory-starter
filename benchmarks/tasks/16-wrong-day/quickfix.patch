@@ -1,0 +1,12 @@
+diff --git a/src/reports.mjs b/src/reports.mjs
+index 4edef0f..93668d8 100644
+--- a/src/reports.mjs
++++ b/src/reports.mjs
+@@ -1,6 +1,6 @@
+ export function dailyReport(ctx, user, date) {
+   const bookings = ctx.data.bookings.filter(
+-    (b) => b.businessId === user.businessId && b.status === "booked" && new Date(b.start).toISOString().slice(0, 10) === date
++    (b) => b.businessId === user.businessId && b.status === "booked" && new Date(new Date(b.start).getTime() + 12 * 3600_000).toISOString().slice(0, 10) === date
+   );
+   return { date, bookings: bookings.length, revenueCents: bookings.reduce((sum, b) => sum + b.priceCents, 0) };
+ }

@@ -4,7 +4,7 @@ import { createApp } from "../src/server.mjs";
 
 test("Task 5 Hidden Eval (Cookie Bug): session cookie uses Path=/, HttpOnly, SameSite and works on /dashboard", async () => {
   const { server } = createApp();
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   try {
     const loginRes = await fetch(`${baseUrl}/login`, {

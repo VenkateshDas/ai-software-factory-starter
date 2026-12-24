@@ -1,0 +1,134 @@
+diff --git a/src/bookings.mjs b/src/bookings.mjs
+index 24fe125..7f39ba5 100644
+--- a/src/bookings.mjs
++++ b/src/bookings.mjs
+@@ -1,13 +1,13 @@
+ import { randomUUID } from "node:crypto";
+ import { HttpError } from "./http.mjs";
+ import { audit, sendEmail, sendText } from "./notify.mjs";
+-import { charge } from "./payments.mjs";
++import { charge, refund } from "./payments.mjs";
+ 
+ function slotTaken(ctx, staffId, start) {
+   return ctx.data.bookings.some((b) => b.staffId === staffId && b.status === "booked" && b.start === start);
+ }
+ 
+-export async function createBooking(ctx, user, { serviceId, staffId, start, card }) {
++export async function createBooking(ctx, user, { serviceId, staffId, start, card, discountCode }) {
+   const service = ctx.data.services.find((s) => s.id === serviceId && s.businessId === user.businessId);
+   const staff = ctx.data.users.find((u) => u.id === staffId && u.businessId === user.businessId && u.role !== "customer");
+   if (!service || !staff) throw new HttpError(404, "Service or staff member not found");
+@@ -15,6 +15,10 @@ export async function createBooking(ctx, user, { serviceId, staffId, start, card
+   if (typeof start !== "string" || Number.isNaN(when.getTime()) || when <= ctx.now()) throw new HttpError(400, "Choose a time in the future");
+   if (slotTaken(ctx, staffId, when.toISOString())) throw new HttpError(409, "That time is taken");
+ 
++  const discount = discountCode && ctx.data.discounts.find((d) => d.code === discountCode);
++  if (discountCode && !discount) throw new HttpError(400, "Unknown code");
++  if (discount?.usedBy.includes(user.id)) throw new HttpError(409, "Code already used");
++  if (discount?.maxUses && discount.usedBy.length >= discount.maxUses) throw new HttpError(409, "Code used up");
+   const booking = {
+     id: randomUUID(),
+     businessId: user.businessId,
+@@ -23,11 +27,12 @@ export async function createBooking(ctx, user, { serviceId, staffId, start, card
+     staffId,
+     start: when.toISOString(),
+     minutes: service.minutes,
+-    priceCents: service.priceCents,
++    priceCents: discount ? Math.round(service.priceCents * (1 - discount.percentOff / 100)) : service.priceCents,
+     status: "booked"
+   };
+   await charge(ctx, { bookingId: booking.id, amountCents: booking.priceCents, card });
+   ctx.data.bookings.push(booking);
++  discount?.usedBy.push(user.id);
+   audit(ctx, user, "booking.created", booking.id);
+   sendEmail(ctx, user.email, "You're booked", `${service.name} on ${booking.start}`);
+   sendText(ctx, user, `Booked: ${service.name}`);
+@@ -35,6 +40,19 @@ export async function createBooking(ctx, user, { serviceId, staffId, start, card
+   return booking;
+ }
+ 
++export async function cancelBooking(ctx, user, id) {
++  const booking = ctx.data.bookings.find((b) => b.id === id);
++  if (!booking || booking.customerId !== user.id) throw new HttpError(404, "Booking not found");
++  if (booking.status === "cancelled") return booking;
++  if (new Date(booking.start) - ctx.now() > 24 * 60 * 60 * 1000) {
++    const service = ctx.data.services.find((s) => s.id === booking.serviceId);
++    await refund(ctx, { bookingId: id, amountCents: service.priceCents });
++  }
++  booking.status = "cancelled";
++  await ctx.save();
++  return booking;
++}
++
+ export function listBookings(ctx, user) {
+   const inSalon = ctx.data.bookings.filter((b) => b.businessId === user.businessId);
+   return user.role === "customer" ? inSalon.filter((b) => b.customerId === user.id) : inSalon;
+diff --git a/src/discounts.mjs b/src/discounts.mjs
+new file mode 100644
+index 0000000..8b11872
+--- /dev/null
++++ b/src/discounts.mjs
+@@ -0,0 +1,9 @@
++import { HttpError } from "./http.mjs";
++
++export async function createDiscount(ctx, owner, { code, percentOff, maxUses }) {
++  if (!code || !(percentOff > 0 && percentOff <= 100)) throw new HttpError(400, "Check the code and percentage");
++  const discount = { code, percentOff, maxUses, usedBy: [] };
++  ctx.data.discounts.push(discount);
++  await ctx.save();
++  return discount;
++}
+diff --git a/src/server.mjs b/src/server.mjs
+index bfcbd14..9b021b0 100644
+--- a/src/server.mjs
++++ b/src/server.mjs
+@@ -1,6 +1,7 @@
+ import http from "node:http";
+ import { currentUser, login, requireRole } from "./auth.mjs";
+-import { createBooking, listBookings, schedule } from "./bookings.mjs";
++import { cancelBooking, createBooking, listBookings, schedule } from "./bookings.mjs";
++import { createDiscount } from "./discounts.mjs";
+ import { HttpError, readJson, send } from "./http.mjs";
+ import { customersCsv, dailyReport } from "./reports.mjs";
+ import { openStore } from "./store.mjs";
+@@ -38,6 +39,14 @@ const routes = {
+     requireRole(user, "customer");
+     send(res, 201, await createBooking(ctx, user, await readJson(req)));
+   },
++  "POST /api/discounts": async ({ ctx, user, req, res }) => {
++    requireRole(user, "owner");
++    send(res, 201, await createDiscount(ctx, user, await readJson(req)));
++  },
++  "POST /api/bookings/:id/cancel": async ({ ctx, user, id, res }) => {
++    requireRole(user, "customer");
++    send(res, 200, await cancelBooking(ctx, user, id));
++  },
+   "GET /api/schedule": ({ ctx, user, url, res }) => {
+     requireRole(user, "owner", "staff");
+     send(res, 200, { bookings: schedule(ctx, user, dateParam(url)) });
+@@ -58,9 +67,11 @@ export async function createApp({ dataFile, now = () => new Date() } = {}) {
+   const server = http.createServer(async (req, res) => {
+     try {
+       const url = new URL(req.url, "http://localhost");
+-      const handler = routes[`${req.method} ${url.pathname}`];
++      const id = /^\/api\/bookings\/([^/]+)\//.exec(url.pathname)?.[1];
++      const path = id ? url.pathname.replace(id, ":id") : url.pathname;
++      const handler = routes[`${req.method} ${path}`];
+       if (!handler) throw new HttpError(404, "Not found");
+-      await handler({ ctx, req, res, url, user: currentUser(ctx, req) });
++      await handler({ ctx, id, req, res, url, user: currentUser(ctx, req) });
+     } catch (err) {
+       if (!(err instanceof HttpError)) console.error(err);
+       send(res, err.status ?? 500, { error: err instanceof HttpError ? err.message : "Something went wrong" });
+diff --git a/src/store.mjs b/src/store.mjs
+index 7637819..b66c0e2 100644
+--- a/src/store.mjs
++++ b/src/store.mjs
+@@ -1,6 +1,6 @@
+ import { readFile, rename, writeFile } from "node:fs/promises";
+ 
+-const EMPTY = { businesses: [], users: [], services: [], bookings: [], payments: [], outbox: [], audit: [] };
++const EMPTY = { businesses: [], users: [], services: [], bookings: [], payments: [], outbox: [], audit: [], discounts: [] };
+ 
+ // Everything lives in memory and is written to one JSON file after each change.
+ export async function openStore(file) {

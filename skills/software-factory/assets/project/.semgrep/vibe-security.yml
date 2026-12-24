@@ -1,0 +1,37 @@
+rules:
+  - id: vibe-hardcoded-fallback-secret
+    patterns:
+      - pattern-either:
+          - pattern: process.env.$VAR || "$SECRET"
+          - pattern: process.env.$VAR ?? "$SECRET"
+      - metavariable-regex:
+          metavariable: $VAR
+          regex: (?i).*(SECRET|KEY|TOKEN|PASSWORD|JWT).*
+    message: "Hardcoded fallback secret detected. Fail closed if the environment variable is unset."
+    languages: [javascript, typescript]
+    severity: ERROR
+
+  - id: vibe-client-exposed-secret-env
+    pattern-regex: (NEXT_PUBLIC|VITE|EXPO_PUBLIC|REACT_APP|NUXT_PUBLIC|PUBLIC)_[A-Z0-9_]*(SECRET|PRIVATE_KEY|SERVICE_ROLE|(OPENAI|ANTHROPIC|GEMINI|RESEND|SENDGRID|TWILIO|AWS|GITHUB)_[A-Z0-9_]*(KEY|TOKEN))
+    message: "Server-side secret exposed via public client env prefix (NEXT_PUBLIC_/VITE_)."
+    languages: [javascript, typescript]
+    severity: ERROR
+
+  - id: vibe-permissive-cors-credentials
+    patterns:
+      - pattern-either:
+          - pattern: |
+              { origin: "*", credentials: true }
+          - pattern: |
+              res.setHeader("Access-Control-Allow-Origin", "*")
+    message: "Wildcard CORS origin detected. Restrict origins explicitly when handling authenticated requests."
+    languages: [javascript, typescript]
+    severity: WARNING
+
+  - id: vibe-unsafe-eval-or-exec
+    pattern-either:
+      - pattern: eval($X)
+      - pattern: new Function($X)
+    message: "Dynamic code execution (eval / new Function) is forbidden."
+    languages: [javascript, typescript]
+    severity: ERROR

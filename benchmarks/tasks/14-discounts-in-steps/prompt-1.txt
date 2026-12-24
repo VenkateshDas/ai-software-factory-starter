@@ -1,0 +1,1 @@
+I want to run promotions. Owners create a discount code with POST /api/discounts { "code": "SUMMER", "percentOff": 20 }, and customers add "discountCode" when they book and pay less.

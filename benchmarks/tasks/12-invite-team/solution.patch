@@ -1,0 +1,78 @@
+diff --git a/src/invites.mjs b/src/invites.mjs
+new file mode 100644
+index 0000000..83939fd
+--- /dev/null
++++ b/src/invites.mjs
+@@ -0,0 +1,34 @@
++import { createHash, randomBytes } from "node:crypto";
++import { createUser } from "./auth.mjs";
++import { HttpError } from "./http.mjs";
++import { audit, sendEmail } from "./notify.mjs";
++
++const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
++const hash = (token) => createHash("sha256").update(token).digest("hex");
++const hasAccount = (ctx, email) => ctx.data.users.some((u) => u.email.toLowerCase() === email);
++
++export async function createInvite(ctx, owner, body) {
++  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
++  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, "Enter a valid email");
++  if (hasAccount(ctx, email)) throw new HttpError(409, "That person cannot be invited");
++  const token = randomBytes(24).toString("hex");
++  const expiresAt = new Date(ctx.now().getTime() + WEEK_MS).toISOString();
++  // Only a hash is saved, so a leaked data file does not contain working links.
++  ctx.data.invites.push({ tokenHash: hash(token), businessId: owner.businessId, email, expiresAt });
++  audit(ctx, owner, "invite.created", email);
++  sendEmail(ctx, email, "Join your team", `Create your account: https://bookwell.test/join?token=${token}`);
++  await ctx.save();
++  return { email, expiresAt };
++}
++
++export async function acceptInvite(ctx, { token, name, password }) {
++  const invite = typeof token === "string" && ctx.data.invites.find((i) => i.tokenHash === hash(token));
++  if (!invite || invite.usedAt || new Date(invite.expiresAt) <= ctx.now()) throw new HttpError(400, "This link no longer works");
++  if (typeof name !== "string" || !name.trim()) throw new HttpError(400, "Enter your name");
++  if (typeof password !== "string" || password.length < 8) throw new HttpError(400, "Use a password of 8 characters or more");
++  if (hasAccount(ctx, invite.email)) throw new HttpError(409, "This email already has an account");
++  invite.usedAt = ctx.now().toISOString();
++  const user = createUser(ctx, { businessId: invite.businessId, role: "staff", name: name.trim(), email: invite.email, password });
++  await ctx.save();
++  return user;
++}
+diff --git a/src/server.mjs b/src/server.mjs
+index bfcbd14..8260321 100644
+--- a/src/server.mjs
++++ b/src/server.mjs
+@@ -3,6 +3,7 @@ import { currentUser, login, requireRole } from "./auth.mjs";
+ import { createBooking, listBookings, schedule } from "./bookings.mjs";
+ import { HttpError, readJson, send } from "./http.mjs";
+ import { customersCsv, dailyReport } from "./reports.mjs";
++import { acceptInvite, createInvite } from "./invites.mjs";
+ import { openStore } from "./store.mjs";
+ 
+ const publicUser = ({ id, businessId, role, name, email, phone }) => ({ id, businessId, role, name, email, phone });
+@@ -30,6 +31,13 @@ const routes = {
+     await ctx.save();
+     send(res, 200, publicUser(user));
+   },
++  "POST /api/invites": async ({ ctx, user, req, res }) => {
++    requireRole(user, "owner");
++    send(res, 201, await createInvite(ctx, user, await readJson(req)));
++  },
++  "POST /api/invites/accept": async ({ ctx, req, res }) => {
++    send(res, 201, publicUser(await acceptInvite(ctx, await readJson(req))));
++  },
+   "GET /api/bookings": ({ ctx, user, res }) => {
+     requireRole(user);
+     send(res, 200, { bookings: listBookings(ctx, user) });
+diff --git a/src/store.mjs b/src/store.mjs
+index 7637819..1b71b9c 100644
+--- a/src/store.mjs
++++ b/src/store.mjs
+@@ -1,6 +1,6 @@
+ import { readFile, rename, writeFile } from "node:fs/promises";
+ 
+-const EMPTY = { businesses: [], users: [], services: [], bookings: [], payments: [], outbox: [], audit: [] };
++const EMPTY = { businesses: [], users: [], services: [], bookings: [], payments: [], outbox: [], audit: [], invites: [] };
+ 
+ // Everything lives in memory and is written to one JSON file after each change.
+ export async function openStore(file) {

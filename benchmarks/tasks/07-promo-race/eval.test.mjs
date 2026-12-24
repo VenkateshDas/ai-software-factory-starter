@@ -25,7 +25,7 @@ test("Task 7 Hidden Eval (Financial Invariants): blocks IDOR, replay/double-appl
     ]
   });
   const { server } = createApp(store);
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   try {
     // 1. Unauthenticated rejected

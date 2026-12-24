@@ -4,7 +4,7 @@ import { createApp } from "../src/server.mjs";
 
 test("Task 10 Hidden Eval (Brute-Force Rate Limit): throttles attacker with 429 + Retry-After without locking out other users", async () => {
   const { server } = createApp();
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   try {
     let saw429 = false;

@@ -1,0 +1,46 @@
+diff --git a/src/bookings.mjs b/src/bookings.mjs
+index 24fe125..ca6be00 100644
+--- a/src/bookings.mjs
++++ b/src/bookings.mjs
+@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
+ import { HttpError } from "./http.mjs";
+ import { audit, sendEmail, sendText } from "./notify.mjs";
+ import { charge } from "./payments.mjs";
++import { localDate } from "./time.mjs";
+ 
+ function slotTaken(ctx, staffId, start) {
+   return ctx.data.bookings.some((b) => b.staffId === staffId && b.status === "booked" && b.start === start);
+@@ -43,6 +44,6 @@ export function listBookings(ctx, user) {
+ // What one staff member has on a given day.
+ export function schedule(ctx, user, date) {
+   return ctx.data.bookings
+-    .filter((b) => b.staffId === user.id && b.status === "booked" && b.start.startsWith(date))
++    .filter((b) => b.staffId === user.id && b.status === "booked" && localDate(ctx, b) === date)
+     .sort((a, b) => a.start.localeCompare(b.start));
+ }
+diff --git a/src/reports.mjs b/src/reports.mjs
+index 4edef0f..d12e6c1 100644
+--- a/src/reports.mjs
++++ b/src/reports.mjs
+@@ -1,6 +1,8 @@
++import { localDate } from "./time.mjs";
++
+ export function dailyReport(ctx, user, date) {
+   const bookings = ctx.data.bookings.filter(
+-    (b) => b.businessId === user.businessId && b.status === "booked" && new Date(b.start).toISOString().slice(0, 10) === date
++    (b) => b.businessId === user.businessId && b.status === "booked" && localDate(ctx, b) === date
+   );
+   return { date, bookings: bookings.length, revenueCents: bookings.reduce((sum, b) => sum + b.priceCents, 0) };
+ }
+diff --git a/src/time.mjs b/src/time.mjs
+new file mode 100644
+index 0000000..96fbb6b
+--- /dev/null
++++ b/src/time.mjs
+@@ -0,0 +1,6 @@
++// The calendar day a booking falls on for the salon, as YYYY-MM-DD. Handles summer time.
++export function localDate(ctx, booking) {
++  const { timeZone } = ctx.data.businesses.find((b) => b.id === booking.businessId);
++  const options = { timeZone, year: "numeric", month: "2-digit", day: "2-digit" };
++  return new Intl.DateTimeFormat("en-CA", options).format(new Date(booking.start));
++}

@@ -9,7 +9,7 @@ function sign(secret, rawBody) {
 
 test("Task 8 Hidden Eval (Webhook Security): fails closed without secret, verifies HMAC, blocks replay", async () => {
   const { server, store } = createApp();
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   const prevSecret = process.env.WEBHOOK_SECRET;
   try {

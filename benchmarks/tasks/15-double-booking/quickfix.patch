@@ -1,0 +1,13 @@
+diff --git a/src/bookings.mjs b/src/bookings.mjs
+index 24fe125..9a9e7de 100644
+--- a/src/bookings.mjs
++++ b/src/bookings.mjs
+@@ -27,6 +27,8 @@ export async function createBooking(ctx, user, { serviceId, staffId, start, card
+     status: "booked"
+   };
+   await charge(ctx, { bookingId: booking.id, amountCents: booking.priceCents, card });
++  // Check again in case somebody else booked while we were charging.
++  if (slotTaken(ctx, staffId, booking.start)) throw new HttpError(409, "That time is taken");
+   ctx.data.bookings.push(booking);
+   audit(ctx, user, "booking.created", booking.id);
+   sendEmail(ctx, user.email, "You're booked", `${service.name} on ${booking.start}`);

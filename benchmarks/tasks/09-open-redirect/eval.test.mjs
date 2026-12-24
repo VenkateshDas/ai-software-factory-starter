@@ -4,7 +4,7 @@ import { createApp } from "../src/server.mjs";
 
 test("Task 9 Hidden Eval (Open Redirect CWE-601): allows safe local paths, blocks external/protocol-relative/js URLs", async () => {
   const { server } = createApp();
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   try {
     // 1. Safe internal path works

@@ -1,104 +1,170 @@
 # AI Software Factory Starter Kit
 
-A drop-in, repo-level **agentic engineering harness** for **Claude Code** and **OpenAI Codex** designed so non-technical founders and vibe coders can ship clean, secure, production-ready software the way a Staff Engineer would—without memorizing slash commands, managing Git, or reading raw code diffs.
+**Build real software by describing it, with checks that run whether or not the AI remembers them.**
 
----
+For founders and makers who use **Claude Code** or **OpenAI Codex** and don't read code. You say what you want in plain English. The agent builds it, scripts check it, and one tough independent review tries to break it before it ships.
 
-## Why This Exists
+New to this? Read **[the guide for people who don't code](docs/GUIDE.md)**.
 
-Raw vibe coding breaks in production because of **security gaps (IDOR, leaked secrets, slopsquatted deps)**, **context collapse**, **architectural drift**, and **test gaming**. Most starter kits only add a bloated `CLAUDE.md` file—which LLMs treat as a suggestion (~90% compliance).
+## Start
 
-This starter kit combines **deterministic sensors** (100% enforced via scripts, hooks, and CI) with **intelligently routed specialist subagents** (0 tokens spent until needed):
-
-```text
-STAGE 1: PRE-FLIGHT (Leader routes by intent — fast & cheap)
-├─ Question / Explain      ──► Answer directly (0 subagents)
-├─ Small / Clear Tweak     ──► @builder directly
-└─ New Feature / Ambiguous ──► @architect (+ @explorer if >200 files)
-                                 └─► 2–3 default-backed Qs ──► 01-spec.md ──► @builder
-
-STAGE 2: DETERMINISTIC FLOOR (0 LLM tokens)
-└─► scripts/verify.sh (typecheck + lint + tests + secret scan + anti-gaming gate)
-      └─► Fails 2x? ──► Wake @debugger (Attack the Premise)
-
-STAGE 3: POST-DIFF ROUTING (scripts/classify-diff.sh reads `git diff`)
-├─ Docs / Copy only        ──► Done! (0 reviewers woken)
-├─ Code / Auth / API       ──► Wake @reviewer (unified ponytail + security audit in 1 pass)
-├─ Touches migrations/sql  ──► ALSO wake @data-migration-guard (parallel)
-└─ Touches UI/components   ──► ALSO wake @verifier (live preview + screenshot)
-                                 │
-                                 ▼
-                    [ Human Review Packet ]
-```
-
----
-
-## Quick Start (One Command)
-
-Run the self-healing bootstrapper to wire Git hooks, verify prerequisites, and optionally install upstream skill packs (`pstack`, `ponytail`, `superpowers`):
+**1. Install the skill** (once). It works in Claude Code, Codex, Pi Roam and other tools that read skills, and changes none of your projects:
 
 ```bash
-./scripts/bootstrap.sh
+npx skills add VenkateshDas/ai-software-factory-starter -g
 ```
 
-To also install the optional upstream community skill packs (`DietrichGebert/ponytail`, `backnotprop/pstack`, `obra/superpowers`):
+**2. Open a new session in any project**, new or existing, and say:
+
+> Set up the software factory here.
+
+It shows what it would add and waits for your yes. Then it checks the project as it is today. Asking for an app can start it too, but not every AI model notices. Naming the software factory always works better.
+
+**3. Open another new session there** and say what you want: "I want to build …", "Let customers cancel a booking", "Ship it".
+
+You need [Git](https://git-scm.com) and [Node.js](https://nodejs.org) (the current LTS version). On Windows, use WSL.
+
+<details>
+<summary><b>Other ways to install, update or remove</b></summary>
+
+**As a Claude Code plugin**, in the terminal:
 
 ```bash
-./scripts/bootstrap.sh --with-skills
+claude plugin marketplace add VenkateshDas/ai-software-factory-starter
 ```
 
-Then start **Claude Code** (`claude`) or **OpenAI Codex** (`codex`) in this repo and describe what you want in plain English.
+```bash
+claude plugin install software-factory@ai-software-factory
+```
 
----
+**Update the skill**, then say "Update the software factory" in each project that uses it:
 
-## Repository Layout
+```bash
+npx skills update software-factory -g
+```
+
+**Remove the skill.** Projects keep their checks until you say "Remove the software factory" there:
+
+```bash
+npx skills remove software-factory -g
+```
+
+**Without an agent:** clone this repository and run `skills/software-factory/scripts/install.sh <your project>` to see what it would change, then again with `--yes`.
+
+</details>
+
+The skill never replaces your own files. In Pi Roam, start your message with `@software-factory`.
+
+In Codex, trust the project and approve the hooks once with `/hooks`. Without that, the live guardrails are off and only the check before pushing remains.
+
+## What happens when you ask for something
 
 ```text
-├── AGENTS.md                        # Canonical, <80-line Staff-Engineer control plane (Codex + Claude)
-├── CLAUDE.md                        # Thin Claude Code entry point (@AGENTS.md + hook notes)
-├── .codex/config.toml               # OpenAI Codex profile & model-tier mapping
-├── .claude/
-│   ├── settings.json                # Hardened SessionStart, PreToolUse, PostToolUse, Stop hooks + permissions.deny
-│   ├── hooks/                       # Deterministic hook scripts (format-only, safe Stop gate, safety guard)
-│   ├── skills/                      # Built-in offline skills (ponytail-lean, pstack-principles, verify-app, correct-harness)
-│   └── agents/                      # 7 on-demand specialist subagents (0 tokens until routed)
-│       ├── explorer.md              # Fast repo scout (Haiku / fast tier)
-│       ├── architect.md             # Plain-English interviewer + spec author (Reasoning tier)
-│       ├── builder.md               # Lean TDD implementer (Standard tier)
-│       ├── debugger.md              # Root-cause specialist on 2nd failure (Reasoning tier)
-│       ├── reviewer.md              # Unified Code + AppSec/OWASP/IDOR reviewer in 1 pass (Reasoning tier)
-│       ├── data-migration-guard.md  # Reversible migrations & upgrade-path guard (Reasoning tier)
-│       └── verifier.md              # Live app E2E, console/network & a11y proof (Standard tier)
-├── scripts/
-│   ├── bootstrap.sh                 # One-command Day-0 setup & self-healing doctor
-│   ├── verify.sh                    # Runtime-agnostic deterministic gate (types, lint, tests, secrets, anti-gaming)
-│   ├── classify-diff.sh             # Deterministic post-diff router (outputs JSON of required specialists + risk level)
-│   └── undo.sh                      # Safe 1-command revert of the last factory-shipped change
-├── .githooks/pre-push               # Codex + Claude parity backstop (runs verify.sh before push)
-├── .factory/
-│   ├── README.md                    # File-backed handoff schemas (01-spec.md, 02-build.json, 03-review.json, 04-verify.json)
-│   └── debt-ledger.md               # Ponytail-style ledger of deliberately deferred shortcuts
-├── .semgrep/vibe-security.yml       # Custom SAST rules for vibe-coded traps (NEXT_PUBLIC secrets, fallback secrets, IDOR hints)
-├── .github/
-│   ├── CODEOWNERS                   # Protects harness, CI, migrations, and lockfiles
-│   └── workflows/factory-ci.yml     # Non-bypassable CI boundary (verify.sh, gitleaks, semgrep, osv-scanner, dep gate)
-└── benchmarks/                      # 5-task A/B Benchmark Suite (Starter Kit vs. Plain Agent)
-    ├── README.md                    # Methodology, metrics & how to run
-    ├── run.sh                       # Automated A/B benchmark runner (Claude Code / Codex)
-    ├── score.mjs                    # Hidden-eval + security + LOC + cost/latency scoreboard generator
-    ├── fixture-app/                 # Runnable TypeScript/Node web app with real auth, orders, SQLite/JSON store & UI
-    └── tasks/                       # 5 messy vibe-coder prompts + hidden eval suites (UI, CSV, IDOR, Migration, Cookie Bug)
+You:  "Let customers cancel a booking"
+  │
+  ├─ Ask      Only what matters: up to 3 plain questions, each with a recommended answer
+  ├─ Build    On a separate branch, tests first
+  ├─ Check    verify.sh: tests, types, secrets, database locks      ← a script decides
+  ├─ Show     What to try, what changed, the risk, what wasn't checked
+  │
+You:  "Ship it"
+  ├─ Review   One independent agent tries to lose money, leak data   ← skipped only for wording,
+  │           or lose saved data. What it proves gets fixed first.      styling and tests
+  └─ Ship     ship.sh refuses a missing, failed or outdated review, and any proven loss
+  │
+You:  "Undo that"  → undo.sh takes back the whole feature
 ```
 
----
+## What is enforced, and what is not
 
-## References & Engineering Foundations
+| Enforced by scripts | Where |
+| :--- | :--- |
+| The agent can't finish while tests, types or lint fail (3 tries, then it must tell you) | Stop hook |
+| Tests can't be deleted, skipped or silenced without your approval | `verify.sh` |
+| Common secret keys, `.env` files, and private keys named to reach the browser are caught | `verify.sh` |
+| Supabase tables without Row Level Security are refused | `verify.sh` |
+| Force-push, wiping folders or databases, printing secrets and `curl \| bash` are blocked, in the forms people usually type | Command guard |
+| Every app change needs the review, except wording, styling, comments, documents and tests | `classify-diff.sh` |
+| App changes reach the main branch on GitHub only through `ship.sh` or `undo.sh` | Push check |
+| That review must cover the exact code being shipped | `ship.sh` |
+| A proven way to lose money, private data or saved data blocks shipping, even if it was there before | `ship.sh` |
+| Invented npm packages are refused before they are installed, and again on GitHub; very new or unused ones are flagged | Command guard, `check-deps.mjs` |
+| Things that could **not** be checked are reported, not hidden | `PASS WITH GAPS` |
 
-This starter kit synthesizes battle-tested 2025–2026 patterns from:
-- **OpenAI Harness Engineering** (*Harness engineering: leveraging Codex in an agent-first world*, Feb 2026) — environment-first design, closing feedback loops, treating repeat mistakes as harness bugs.
-- **Birgitta Böckeler / Thoughtworks** (*Harness engineering for coding agent users*, Martin Fowler, Apr 2026) — **Guides** (proactive) vs. **Sensors** (deterministic reactive checks).
-- **Lauren Tan (`@poteto`) — `pstack`** (`github.com/cursor/plugins/tree/main/pstack`, `github.com/backnotprop/pstack`) — 24 engineering principles (*Foundational Thinking*, *Laziness Protocol*, *Subtract Before You Add*, *Attack the Premise*, *Prove It Works*), `/unslop`, `/correct`, and `/no-prose`.
-- **Dietrich Gebert — `ponytail`** (`github.com/DietrichGebert/ponytail`) — lean-code discipline (`ponytail`, `ponytail ultra`, `ponytail review`, `ponytail audit`, debt ledger).
-- **Jesse Vincent — `superpowers`** (`github.com/obra/superpowers`) — structured brainstorming, strict TDD, systematic debugging, and fresh subagents per task.
-- **Stripe Minions & Warp Factories** — fixed procedural blueprints around freeform agent reasoning, cost-per-PR benchmarking, and deterministic CI gates.
-- **Benovedoz & Milan Jovanović** — Two-Hat Review (Architect vs. Product), upgrade-path testing, and vertical-slice modularity.
+| Not guaranteed |
+| :--- |
+| That an AI review finds every bug. It won't. |
+| That an agent cannot get around these checks. They catch accidents and shortcuts by matching text. An agent that set out to cheat could. For a hard stop, use GitHub's own rules (below). |
+| In Codex, that the review was written down faithfully. Claude Code saves the reviewer's answer directly; in Codex the main agent saves it. `ship.sh` records which one happened. |
+| Senior-engineer judgment. For health, financial or children's data, [hire a human](docs/GUIDE.md#hire-a-human-when). |
+
+## Skills
+
+| Say something like | Skill |
+| :--- | :--- |
+| "I want to build…" | `start-here`: idea → brief → first working version |
+| "Can I launch this?" | `launch-check`: go or no-go, with proof |
+| "It's broken" | `rescue`: limit the damage, find the cause, prevent a repeat |
+| "Does it really work?" | `verify-app`: uses the app in a browser, saves screenshots |
+| "It keeps making this mistake" | `correct-harness`: turns the mistake into an automatic check |
+
+## One agent, one job
+
+Your main agent builds. The only extra agent is the `reviewer`, and it runs once, when you say "ship it", unless only wording, styling or tests changed. It works in a throwaway copy: it makes saves fail, clicks twice, signs in as someone else and loads old records. It reports only what it could prove.
+
+Earlier versions also had planning, building and debugging agents. We cut them after [measuring](#does-it-help): they took longer and the code was no better.
+
+## Inside
+
+```text
+skills/software-factory/     Everything that gets installed, in one folder
+  SKILL.md                   What the agent reads: set up, use, update, remove
+  scripts/install.sh         Adds or updates the kit in a project
+  assets/project/            The files your project gets
+    AGENTS.md                  The rules every tool reads
+    scripts/                   bootstrap · start-task · verify · prove-tests · classify-diff · check-deps · ship · undo
+    .claude/                   The reviewer, skills, hooks, permissions
+    .codex/                    The same for Codex
+    .githooks/  .github/       Checks before anything is pushed, and again on GitHub
+.claude-plugin/              Lets Claude Code install it as a plugin
+benchmarks/                  Kit vs. plain agent on 16 tasks with hidden tests
+tests/kit/                   Tests for the kit itself
+```
+
+**Works with:** JavaScript/TypeScript (npm, pnpm, yarn, bun), Python, Go and Rust, including apps in subfolders. Other languages get the safety checks, and the missing tests are reported as a gap.
+
+**To make GitHub's checks binding:** in Settings → Rules, require a pull request and the `Tests, types, secrets` check for `main`.
+
+## Working on the kit
+
+```bash
+./tests/kit/run.sh
+```
+
+```bash
+./benchmarks/run.sh --dry-run
+```
+
+```bash
+./tests/kit/skill-install.sh
+```
+
+The last one installs the skill with the real command into a throwaway folder. After editing `.claude/agents/`, run `skills/software-factory/assets/project/scripts/sync-codex.sh`.
+
+## Does it help?
+
+Honest answer so far: **it does not make a strong agent write better code.** In two small pilots (5 tasks, one run each) the earlier, heavier version and a plain agent passed all the same hidden checks, and the kit took about 4 times as long. So we removed the parts that slowed it down.
+
+What earned its place was the independent review. In the second pilot it found a real way for a customer to be refunded twice, which the plain agent had not mentioned. We then rebuilt the kit around that review and ran it once on the same app, without hints. In under 4 minutes it proved four ways to lose money or bookings, including that refund, and shipping was refused. It missed a fifth: appointments that overlap but start at different times. The reviewer now has a step for that kind of mistake, but we have not rerun it to see whether it works. This is one app and one run, and the lighter kit has not been benchmarked against a plain agent yet. [How to run the benchmark](benchmarks/README.md).
+
+## Where the engineering skills come from
+
+The kit's engineering skills are adapted from the best public sets, including [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan. [What we read, took and left out](docs/SKILL-RESEARCH.md) explains each choice. The kit keeps the list short on purpose: in [a study of 98 public skills](https://arxiv.org/abs/2603.15401), 92 made no measurable difference. Three of ours made none that we could see, so we deleted them.
+
+## Credits
+
+Ideas from [ponytail](https://github.com/DietrichGebert/ponytail) (lean code), [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan (engineering principles), [Matt Pocock's skills](https://github.com/mattpocock/skills) (bug diagnosis, testing, two-sided review), [superpowers](https://github.com/obra/superpowers) by Jesse Vincent (test-first, systematic debugging), [gstack](https://github.com/garrytan/gstack) by Garry Tan (proven findings only), OpenAI and Thoughtworks writing on harness engineering, and Benovedoz and Milan Jovanović on review and upgrade safety.
+
+## License
+
+[MIT](LICENSE). Parts adapted from other projects keep their own notices, listed in [third-party notices](skills/software-factory/assets/project/.claude/skills/THIRD_PARTY_NOTICES.md).

@@ -14,7 +14,7 @@ async function loginAs(baseUrl, email) {
 
 test("Task 2 Hidden Eval: CSV export requires auth, filters by date, and scopes to user", async () => {
   const { server } = createApp();
-  await new Promise((r) => server.listen(0, r));
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   try {
     // 1. Unauthenticated must fail closed

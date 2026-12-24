@@ -1,0 +1,59 @@
+diff --git a/src/bookings.mjs b/src/bookings.mjs
+index 24fe125..885ca1c 100644
+--- a/src/bookings.mjs
++++ b/src/bookings.mjs
+@@ -3,8 +3,13 @@ import { HttpError } from "./http.mjs";
+ import { audit, sendEmail, sendText } from "./notify.mjs";
+ import { charge } from "./payments.mjs";
+ 
+-function slotTaken(ctx, staffId, start) {
+-  return ctx.data.bookings.some((b) => b.staffId === staffId && b.status === "booked" && b.start === start);
++const endOf = (b) => new Date(b.start).getTime() + b.minutes * 60_000;
++
++// True when the staff member has a booking, or one being paid for, that overlaps this one.
++function slotTaken(ctx, wanted) {
++  return [...ctx.data.bookings, ...ctx.slotHolds].some(
++    (b) => b.staffId === wanted.staffId && b.status === "booked" && new Date(b.start) < endOf(wanted) && endOf(b) > new Date(wanted.start)
++  );
+ }
+ 
+ export async function createBooking(ctx, user, { serviceId, staffId, start, card }) {
+@@ -13,7 +18,6 @@ export async function createBooking(ctx, user, { serviceId, staffId, start, card
+   if (!service || !staff) throw new HttpError(404, "Service or staff member not found");
+   const when = new Date(start);
+   if (typeof start !== "string" || Number.isNaN(when.getTime()) || when <= ctx.now()) throw new HttpError(400, "Choose a time in the future");
+-  if (slotTaken(ctx, staffId, when.toISOString())) throw new HttpError(409, "That time is taken");
+ 
+   const booking = {
+     id: randomUUID(),
+@@ -26,8 +30,15 @@ export async function createBooking(ctx, user, { serviceId, staffId, start, card
+     priceCents: service.priceCents,
+     status: "booked"
+   };
+-  await charge(ctx, { bookingId: booking.id, amountCents: booking.priceCents, card });
+-  ctx.data.bookings.push(booking);
++  if (slotTaken(ctx, booking)) throw new HttpError(409, "That time is taken");
++  // Charging is slow. Hold the time so nobody else can take it meanwhile.
++  ctx.slotHolds.add(booking);
++  try {
++    await charge(ctx, { bookingId: booking.id, amountCents: booking.priceCents, card });
++    ctx.data.bookings.push(booking);
++  } finally {
++    ctx.slotHolds.delete(booking);
++  }
+   audit(ctx, user, "booking.created", booking.id);
+   sendEmail(ctx, user.email, "You're booked", `${service.name} on ${booking.start}`);
+   sendText(ctx, user, `Booked: ${service.name}`);
+diff --git a/src/server.mjs b/src/server.mjs
+index bfcbd14..ad04e4d 100644
+--- a/src/server.mjs
++++ b/src/server.mjs
+@@ -54,7 +54,7 @@ const routes = {
+ 
+ export async function createApp({ dataFile, now = () => new Date() } = {}) {
+   const store = await openStore(dataFile);
+-  const ctx = { data: store.data, save: store.save, now, sessions: new Map() };
++  const ctx = { data: store.data, save: store.save, now, sessions: new Map(), slotHolds: new Set() };
+   const server = http.createServer(async (req, res) => {
+     try {
+       const url = new URL(req.url, "http://localhost");
