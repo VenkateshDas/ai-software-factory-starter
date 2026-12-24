@@ -1,12 +1,26 @@
 #!/usr/bin/env bash
 # install.sh [project-folder] — Adds the factory to a new or existing project. Safe to run again to update.
 #   --dry-run   show what would happen and change nothing
+# install.sh --global    — Adds only the "software-factory" skill to your own Claude Code, so you can say
+#                          "set up the software factory here" in any project. No project is changed.
 #
 # Your own files are never overwritten: AGENTS.md, CLAUDE.md, .gitignore and settings are added to, not replaced.
 # Kit-owned files (scripts, hooks, agents, skills) are updated.
 
 set -euo pipefail
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ "${1:-}" = --global ]; then
+  LINK="$HOME/.claude/skills/software-factory"
+  if [ -e "$LINK" ] || [ -L "$LINK" ]; then
+    [ -L "$LINK" ] || { echo "You already have your own skill at $LINK. Move it away first." >&2; exit 1; }
+    rm "$LINK"
+  fi
+  mkdir -p "$(dirname "$LINK")"
+  ln -s "$KIT/global/software-factory" "$LINK"
+  echo "Installed. Keep this folder where it is: $KIT"
+  echo "Open a new Claude Code session in any project and say: Set up the software factory here."
+  exit 0
+fi
 DRY=0; DEST="."
 for a in "$@"; do case "$a" in --dry-run) DRY=1 ;; *) DEST="$a" ;; esac; done
 [ -d "$DEST" ] || { echo "No such folder: $DEST" >&2; exit 1; }

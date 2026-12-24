@@ -256,6 +256,10 @@ OUT="$(cat .claude/settings.json)"; says 'mine.sh' "keeps the user's hooks"; say
 git add -A; cp -R . "$TMP/$SECTION/once"; bash "$KIT/install.sh" . >/dev/null 2>&1; run diff -r -x .git . "$TMP/$SECTION/once"; is 0 "installing twice changes nothing"
 mkdir -p .claude/agents; git -C "$KIT" show 2a849be:.claude/agents/architect.md > .claude/agents/architect.md 2>/dev/null || true; echo mine > .claude/agents/builder.md
 if [ -s .claude/agents/architect.md ]; then run bash "$KIT/install.sh" .; [ ! -e .claude/agents/architect.md ] && ok || bad "removes an old kit agent nobody edited"; [ -f .claude/agents/builder.md ] && ok || bad "keeps an old agent the user edited"; fi
+mkdir "$TMP/$SECTION/home"; run env HOME="$TMP/$SECTION/home" bash "$KIT/install.sh" --global; is 0 "adds the quickstart skill"
+L="$TMP/$SECTION/home/.claude/skills/software-factory"; [ -f "$L/SKILL.md" ] && [ "$(cd -P "$L/../.." && pwd)" = "$(cd -P "$KIT" && pwd)" ] && ok || bad "the skill can find the kit"
+run env HOME="$TMP/$SECTION/home" bash "$KIT/install.sh" --global; is 0 "and can be added again"
+rm "$L"; mkdir "$L"; run env HOME="$TMP/$SECTION/home" bash "$KIT/install.sh" --global; is 1 "never replaces a skill of yours"
 run bash "$KIT/install.sh" "$KIT"; is 1 "refuses to install into itself"
 }
 
@@ -304,7 +308,7 @@ PROVE_TEST_CMD="python3 -c 'import sys; sys.dont_write_bytecode=True; sys.path.i
 
 s_skills() { # short, findable and complete
 cd "$KIT" || exit 1; local f n s
-for f in .claude/skills/*/SKILL.md; do
+for f in .claude/skills/*/SKILL.md global/*/SKILL.md; do
   n="$(basename "$(dirname "$f")")"; OUT="$f"
   grep -qx "name: $n" "$f" && grep -q '^description: .*\(Use\|before\|when\)' "$f" && ok || bad "$n says what it is and when to use it"
   [ "$(wc -w < "$f")" -le 550 ] && ok || bad "$n is 550 words or fewer"

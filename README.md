@@ -16,7 +16,19 @@ You need [Git](https://git-scm.com), [Node.js 20 or newer](https://nodejs.org), 
 git clone https://github.com/VenkateshDas/ai-software-factory-starter.git ~/ai-software-factory
 ```
 
-**2. Add it to your project**, new or existing:
+**2. Teach Claude Code about it** (once). This changes none of your projects:
+
+```bash
+~/ai-software-factory/install.sh --global
+```
+
+**3. Open Claude Code in any project**, new or existing, and say:
+
+> Set up the software factory here.
+
+It shows what it would add, waits for your yes, then checks the project as it is today. Afterwards open a new session there and say what you want. The [quickstart](global/software-factory/SKILL.md) has the full steps.
+
+### Or by hand, also for Codex
 
 ```bash
 mkdir -p ~/my-app && ~/ai-software-factory/install.sh ~/my-app
@@ -24,7 +36,7 @@ mkdir -p ~/my-app && ~/ai-software-factory/install.sh ~/my-app
 
 It never replaces your own files. Add `--dry-run` to see what it would do. It ends with a health check that tells you what is missing.
 
-**3. Open your agent in that folder** and say:
+Then open your agent in that folder and say:
 
 > I want to build …
 
@@ -92,6 +104,7 @@ Earlier versions also had planning, building and debugging agents. We cut them a
 ```text
 AGENTS.md            The rules both tools read
 PRODUCT.md           Your product's memory (created by start-here)
+global/              The skill that sets the kit up in any project
 install.sh           Adds or updates the kit in a project
 scripts/             bootstrap · start-task · verify · prove-tests · classify-diff · check-deps · ship · undo · sync-codex
 .claude/             The reviewer, skills, hooks, permissions

@@ -38,7 +38,7 @@ else need "Node.js is missing, and the safety guard needs it. Install the LTS ve
 AGENT=0
 if command -v claude >/dev/null 2>&1; then
   AGENT=1; V="$(claude --version 2>/dev/null | grep -oE '^[0-9]+' || echo 0)"
-  if [ "$V" -ge 2 ]; then ok "Claude Code"; else need "Claude Code is too old for skills and agents. Run: claude update"; fi
+  if [ "$V" -ge 2 ]; then ok "Claude Code"; else todo "The claude command in your terminal is too old for this kit. Run: claude update. The desktop app has its own version and is not affected"; fi
 fi
 if command -v codex >/dev/null 2>&1; then AGENT=1; ok "Codex (open it here once, trust the project, then approve the hooks with /hooks)"; fi
 [ $AGENT = 1 ] || todo "No coding agent found on the command line. Desktop apps are fine too: https://claude.com/claude-code"
