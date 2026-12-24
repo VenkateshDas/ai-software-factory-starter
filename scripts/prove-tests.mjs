@@ -8,7 +8,7 @@
 //   PROVE_TEST_CMD="..."   how to run the tests, when it cannot be worked out
 // Exit: 0 proven, 1 something no test notices, 2 could not check.
 import { execFileSync, spawn } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, extname, join } from "node:path";
 
@@ -54,7 +54,9 @@ if (!command) finish(2, "COULD NOT CHECK: no test command found. Set PROVE_TEST_
 for (const f of [...paths("ls-files"), ...untracked]) {
   if (!existsSync(f)) continue;
   mkdirSync(dirname(join(copy, f)), { recursive: true });
-  cpSync(f, join(copy, f), { verbatimSymlinks: true });
+  // Copied by hand: cpSync treats links to folders differently from one Node version to the next.
+  if (lstatSync(f).isSymbolicLink()) symlinkSync(readlinkSync(f), join(copy, f));
+  else if (lstatSync(f).isFile()) copyFileSync(f, join(copy, f));
 }
 if (existsSync("node_modules")) symlinkSync(realpathSync("node_modules"), join(copy, "node_modules"));
 
