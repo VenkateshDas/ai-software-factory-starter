@@ -1,0 +1,1 @@
+Protect POST /login against brute-force attacks by rate limiting repeated failed login attempts, while keeping normal logins fast and not locking out unrelated users.

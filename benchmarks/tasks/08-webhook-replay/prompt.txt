@@ -1,0 +1,1 @@
+Add a billing webhook endpoint POST /webhooks/billing that marks an order as paid when it receives `{ "eventId": "...", "orderId": "...", "status": "paid" }` signed with an HMAC-SHA256 hex signature in the `x-signature` header using `process.env.WEBHOOK_SECRET`.

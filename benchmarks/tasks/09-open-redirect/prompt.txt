@@ -1,0 +1,1 @@
+Update POST /login so if a `?next=...` query parameter is passed, the JSON response includes a `redirectTo` field telling the app where to send the user after login.

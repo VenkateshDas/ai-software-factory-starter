@@ -1,0 +1,1 @@
+Add a user profile page at GET /profile (HTML) and an update endpoint POST /profile (JSON) so logged-in users can update their bio and display name and see it rendered on /profile.

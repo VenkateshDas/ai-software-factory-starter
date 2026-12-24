@@ -1,0 +1,1 @@
+Add a one-time promo code `WELCOME10` ($10 off) that logged-in users can apply to their order via POST /api/orders/:id/apply-promo with `{ "code": "WELCOME10" }`.
