@@ -1,11 +1,14 @@
 ---
 name: correct-harness
-description: Self-healing harness skill (inspired by pstack /correct + /no-prose and OpenAI Harness Engineering). Turns repeated agent mistakes into deterministic checks.
+description: Turns a repeated agent mistake into an automatic check. Use when the same mistake happens twice, or a bug reached the user that a check could have caught.
 ---
 
-# Correct the Harness (Not the Prose)
+# Correct the factory, not the prose
 
-Whenever an agent makes the same mistake twice:
-1. Identify the **deterministic sensor** that would have caught it automatically (a rule in `scripts/verify.sh`, `.semgrep/vibe-security.yml`, `scripts/classify-diff.sh`, or a linter/type rule).
-2. Add the smallest deterministic check to that sensor.
-3. Delete any redundant prose paragraph in `AGENTS.md` or agent prompts that was trying (and failing) to enforce it via text.
+1. Name the mistake in one sentence and find two real examples.
+2. Pick the cheapest place that would have caught it: a test, a lint or type rule, `.semgrep/vibe-security.yml`, `scripts/verify.sh`, or the routing in `scripts/classify-diff.sh`.
+3. **Ask the user first.** These files are protected, because an agent that can loosen its own checks has none. Say in plain words what the new check blocks.
+4. Add the smallest check. Prove that it fails on the bad example and passes on the current code.
+5. Delete any paragraph that was trying to prevent this with words.
+
+Never loosen a check to get past it. If a check is wrong, show the user the false alarm and let them decide.

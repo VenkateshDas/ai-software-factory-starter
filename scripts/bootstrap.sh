@@ -1,60 +1,53 @@
 #!/usr/bin/env bash
-# scripts/bootstrap.sh — One-command Day-0 setup & self-healing doctor.
-# Usage:
-#   ./scripts/bootstrap.sh               # Wire hooks, permissions, and run health check
-#   ./scripts/bootstrap.sh --with-skills # Also install ponytail, pstack, and superpowers skills
+# scripts/bootstrap.sh — Sets this computer up for the project and checks its health. Safe to run any time.
 
-set -euo pipefail
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel 2>/dev/null || dirname "$(dirname "${BASH_SOURCE[0]}")")" || exit 1
+PROBLEMS=0
+ok()   { echo "  [ok]   $1"; }
+todo() { echo "  [todo] $1"; }
+need() { echo "  [NEED] $1"; PROBLEMS=$((PROBLEMS + 1)); }
 
-ROOT_DIR="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
-cd "$ROOT_DIR"
-
-echo "==> [bootstrap] Setting up AI Software Factory Starter Kit..."
-
-# 1. Ensure executable permissions on all harness scripts & hooks
-chmod +x scripts/*.sh .githooks/* .claude/hooks/*.sh 2>/dev/null || true
-
-# 2. Wire repo-local git hooks (ensures Codex + Claude parity on git push)
-if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  git config core.hooksPath .githooks
-  # Self-heal any orphaned worktrees from interrupted sessions
-  git worktree prune 2>/dev/null || true
-  echo "  [ok] Git hooks wired (.githooks) and worktrees pruned."
-else
-  echo "  [info] Not a git repo yet. Run 'git init' to enable branch safety & undo."
+echo "AI Software Factory: setup and health check"
+if ! command -v git >/dev/null 2>&1; then
+  need "Git is missing. On a Mac run: xcode-select --install. Elsewhere: https://git-scm.com"
+  exit 1
 fi
 
-# 3. Ensure transient run directory exists
+if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  git init -q -b main && ok "Started a project history (git), so every change can be undone"
+fi
+. scripts/lib.sh
+chmod +x scripts/*.sh .githooks/* .claude/hooks/*.sh 2>/dev/null
 mkdir -p .factory/runs
 
-# 4. Check core prerequisites (non-blocking warnings for optional scanners)
-for bin in git node npm; do
-  if command -v "$bin" >/dev/null 2>&1; then
-    echo "  [ok] $bin: $(command -v "$bin")"
-  else
-    echo "  [warn] Missing recommended tool: $bin"
-  fi
-done
-
-for opt in gitleaks semgrep; do
-  if command -v "$opt" >/dev/null 2>&1; then
-    echo "  [ok] $opt (optional local scanner): installed"
-  else
-    echo "  [info] $opt not installed locally (CI will still run it; fallback regex active locally)."
-  fi
-done
-
-# 5. Optional: Install community engineering skill packs
-if [ "${1:-}" = "--with-skills" ]; then
-  if command -v npx >/dev/null 2>&1; then
-    echo "==> [bootstrap] Installing upstream skill packs (ponytail, pstack)..."
-    npx -y skills add DietrichGebert/ponytail || echo "  [warn] Could not install ponytail (check network)."
-    npx -y skills add backnotprop/pstack || echo "  [warn] Could not install pstack (check network)."
-    echo "  [info] For Claude Code superpowers, run inside Claude: /plugin install superpowers@claude-plugins-official"
-  else
-    echo "  [warn] npx not found; skipping --with-skills."
-  fi
+HOOKS="$(git config core.hooksPath || true)"
+if [ -z "$HOOKS" ] || [ "$HOOKS" = .githooks ]; then
+  git config core.hooksPath .githooks; ok "Safety checks run before anything leaves this computer"
+else
+  todo "You already use git hooks in '$HOOKS'. Add this line to its pre-push file: ./scripts/verify.sh"
 fi
+if [ -n "$(git config user.email)" ]; then ok "Git knows who you are"
+else need "Tell git who you are: git config --global user.name \"Your Name\" && git config --global user.email \"you@example.com\""; fi
 
-echo ""
-echo "Ready! Start 'claude' or 'codex' and describe what you want to build in plain English."
+if command -v node >/dev/null 2>&1; then
+  if [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 20 ]; then ok "Node.js $(node -v)"; else need "Node.js $(node -v) is too old. Install the LTS version from https://nodejs.org"; fi
+elif command -v jq >/dev/null 2>&1 || command -v python3 >/dev/null 2>&1; then todo "Node.js is missing. Web apps need it: https://nodejs.org"
+else need "Node.js is missing, and the safety guard needs it. Install the LTS version from https://nodejs.org"; fi
+
+AGENT=0
+if command -v claude >/dev/null 2>&1; then
+  AGENT=1; V="$(claude --version 2>/dev/null | grep -oE '^[0-9]+' || echo 0)"
+  if [ "$V" -ge 2 ]; then ok "Claude Code"; else need "Claude Code is too old for skills and agents. Run: claude update"; fi
+fi
+if command -v codex >/dev/null 2>&1; then AGENT=1; ok "Codex (open it here once, trust the project, then approve the hooks with /hooks)"; fi
+[ $AGENT = 1 ] || todo "No coding agent found on the command line. Desktop apps are fine too: https://claude.com/claude-code"
+
+if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then ok "GitHub is connected: 'Ship it' opens a pull request"
+else todo "Optional: connect GitHub for an online backup and a second round of checks. Install https://cli.github.com then run: gh auth login"; fi
+if grep -q '@owner' .github/CODEOWNERS 2>/dev/null; then todo "Optional: replace @owner in .github/CODEOWNERS with your GitHub name"; fi
+
+echo
+if [ $PROBLEMS = 0 ]; then echo "Ready. Open your coding agent in this folder and say: I want to build..."
+else echo "$PROBLEMS thing(s) marked NEED must be fixed first. You can paste this output to your agent and ask for help."; fi
+[ $PROBLEMS = 0 ]

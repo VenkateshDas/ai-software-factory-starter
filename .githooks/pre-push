@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# .githooks/pre-push — Shared safety backstop for both Claude Code and OpenAI Codex.
-set -euo pipefail
-
-ROOT_DIR="$(git rev-parse --show-toplevel)"
-if [ -x "$ROOT_DIR/scripts/verify.sh" ]; then
-  "$ROOT_DIR/scripts/verify.sh"
-fi
+# .githooks/pre-push — Nothing leaves this computer until the checks pass. Works with any agent, or none.
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)" || exit 1
+. scripts/lib.sh
+[ "$(cat "$(state_dir)/verified" 2>/dev/null)" = "$(tree_fingerprint) $(base_commit)" ] && exit 0
+exec ./scripts/verify.sh

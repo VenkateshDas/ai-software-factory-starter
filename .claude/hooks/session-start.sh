@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# .claude/hooks/session-start.sh — Prints concise environment state and clears stale retry counters.
-set -euo pipefail
+# .claude/hooks/session-start.sh — Tells the agent where things stand, so the user never has to.
+set -uo pipefail
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || { echo "[factory] Not a git project yet. Offer to run ./scripts/bootstrap.sh before building anything."; exit 0; }
+cd "$ROOT" || exit 0
+. scripts/lib.sh
 
-BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo 'no-git')"
-DIRTY_COUNT="$(git status --porcelain 2>/dev/null | wc -l | tr -d ' ')"
-
-# Clear any stale retry counter for this session if session_id is passed on stdin
-PAYLOAD="$(cat 2>/dev/null || true)"
-SESSION_ID="$(printf '%s' "$PAYLOAD" | jq -r '.session_id // "default"' 2>/dev/null || echo 'default')"
-rm -f "/tmp/factory-stop-retries-${SESSION_ID}"
-
-echo "[factory-session] branch=${BRANCH} dirty_files=${DIRTY_COUNT}"
+rm -f "$(state_dir)"/stop-tries-*
+BRANCH="$(current_branch)"
+echo "[factory] branch=$BRANCH unsaved_files=$(git status --porcelain | grep -c .)"
+if [ "${BRANCH#factory/}" != "$BRANCH" ]; then echo "[factory] Unfinished task: its notes are in .factory/runs/${BRANCH#factory/}/. Offer to continue it."; fi
+if [ ! -f PRODUCT.md ]; then echo "[factory] No PRODUCT.md yet. For a new idea, use the start-here skill. For a specific change, make the change first."; fi
+if [ "$(git config core.hooksPath)" != .githooks ] && [ ! -d .husky ]; then echo "[factory] Safety hooks are not set up. Run ./scripts/bootstrap.sh"; fi
+if [ "${FACTORY_AUTO:-}" = 1 ]; then echo "[factory] Unattended run: nobody can answer questions. Take the safest default, record it, finish the task on its branch, and do not ship."; fi
+exit 0

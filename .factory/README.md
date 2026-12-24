@@ -1,19 +1,20 @@
-# .factory/ — Structured Handoff Contracts
+# .factory/ — Working notes between agents
 
-Subagents never pass large code diffs or walls of prose through the Leader's chat history.
-Every task creates a transient directory `.factory/runs/<task-id>/` (gitignored) with bounded files:
+`./scripts/start-task.sh` creates `.factory/runs/<task-id>/` (not saved to git). Agents pass file paths, not walls of text.
 
-| File | Author | Consumer | Purpose |
-| :--- | :--- | :--- | :--- |
-| `00-map.md` | `@explorer` *(only >200 files)* | `@architect` | Max 40-line repo map |
-| `01-spec.md` | `@architect` (or Leader for small tweaks) | `@builder`, `@reviewer`, `@verifier` | Max 150-line spec & acceptance criteria |
-| `02-build.json` | `@builder` | Leader, reviewers | Branch, base/head SHAs, `verify_passed`, plain-English bullets |
-| `02-debug.md` | `@debugger` *(only after 2 fails)* | `@builder` | Failed premise + evidence + minimal fix plan |
-| `03-review.json` | `@reviewer` *(unified code + security)* | Leader | `verdict`, `security_checked`, `risk_level`, `plain_english_impact`, `reversible`, max 5 `blockers[]`, `debt_items[]` |
-| `03-migration.json` | `@data-migration-guard` *(diff-triggered)* | Leader | `verdict`, `data_loss_risk`, `reversible`, `safe_alternative`, `blockers[]` |
-| `04-verify.json` | `@verifier` *(UI-triggered)* | Leader | `verdict`, `preview_url`, `console_errors`, `proof_artifacts[]` |
+| File | Written from | Used by |
+| :--- | :--- | :--- |
+| `00-meta.json` | `start-task.sh` | everyone |
+| `00-map.md` | `@explorer`, large projects only | `@architect` |
+| `01-spec.md` | `@architect`, after the user answered | everyone |
+| `02-build.json` | `@builder` | lead |
+| `02-debug.md` | `@debugger`, after 2 failures | `@builder` |
+| `03-review.json` | `@reviewer` | `ship.sh` |
+| `03-migration.json` | `@data-migration-guard` | `ship.sh` |
+| `04-verify.json` + `proof/` | `@verifier` | `ship.sh`, user |
 
-## Rules
-1. Always pass **Git SHAs** (`base_sha..head_sha`), never pasted diffs.
-2. Reviewers return machine-readable JSON (`"verdict": "PASS" | "FAIL"`).
-3. Deliberate shortcuts are logged in `.factory/debt-ledger.md` (Ponytail pattern).
+`.factory/runs/last-verify.json` holds the latest result of `verify.sh`.
+
+`ship.sh` reads two fields from each required report: `verdict` must be `PASS`, and `reviewed_sha` must be a commit after which no code changed.
+
+Saved to git: `debt-ledger.md` (shortcuts taken on purpose) and, if you create it, `test-removal-approved` (one test file path per line that you allow to lose tests).

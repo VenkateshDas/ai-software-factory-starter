@@ -14,7 +14,6 @@ coverage/
 # Transient agent run state & benchmark outputs
 .factory/runs/
 benchmarks/results/
-benchmarks/.work/
 .worktrees/
 
 # OS & editor

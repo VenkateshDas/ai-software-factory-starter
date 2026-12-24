@@ -4,8 +4,9 @@
 /.github/                 @owner
 /.githooks/               @owner
 /.semgrep/                @owner
-/scripts/verify.sh        @owner
-/scripts/classify-diff.sh @owner
+/.codex/                  @owner
+/scripts/                 @owner
+/.factory/test-removal-approved @owner
 package.json              @owner
 package-lock.json         @owner
 **/migrations/**          @owner

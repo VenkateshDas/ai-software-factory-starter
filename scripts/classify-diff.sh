@@ -1,103 +1,91 @@
 #!/usr/bin/env bash
-# scripts/classify-diff.sh — Deterministic post-diff router.
-# Inspects actual git changes (never relies on LLM self-classification) and outputs JSON
-# indicating which specialists must wake up and the task's Risk Level (green|amber|red).
+# scripts/classify-diff.sh [base-ref] — Decides, from the real diff, who must review a change
+# and how risky it is. Prints one line of JSON. Never relies on the agent's own opinion.
 
 set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+. scripts/lib.sh
 
-BASE_REF="${1:-}"
-if [ -z "$BASE_REF" ]; then
-  if git rev-parse --verify origin/main >/dev/null 2>&1; then
-    BASE_REF="origin/main"
-  elif git rev-parse --verify main >/dev/null 2>&1; then
-    BASE_REF="main"
-  else
-    BASE_REF="HEAD"
-  fi
-fi
+BASE="$(base_commit "${1:-}")"
+ALL="$(changed_files "$BASE")"
+CODE="$(changed_code "$BASE")"
+HARNESS="$(printf '%s\n' "$ALL" | grep -E "$KIT_PATHS" | grep -Ev '^\.factory/debt-ledger\.md$' || true)"
+APP="$(printf '%s\n' "$CODE" | grep -Ev "$TEST_FILES" || true)"
 
-# Collect changed files across committed branch diff, staged, and unstaged changes (excluding transient .factory/runs/)
-CHANGED_FILES="$(
-  {
-    git diff --name-only "$BASE_REF" 2>/dev/null || true
-    git diff --name-only --cached 2>/dev/null || true
-    git ls-files --others --exclude-standard 2>/dev/null || true
-  } | grep -Ev '^\.factory/runs/' | sort -u | grep -v '^$' || true
-)"
+# Added and removed lines: deleting a permission check is as risky as adding one.
+ADDED="$(printf '%s\n' "$APP" | added_lines "$BASE" | sed 's/^[^:]*: //')"
+REMOVED="$(printf '%s\n' "$APP" | while IFS= read -r f; do
+  [ -n "$f" ] && git_q diff -U0 "$BASE" -- "$f" | awk '/^@@/{body=1;next} body && /^-/{print substr($0,2)}'
+done || true)"
 
-DIFF_CONTENT="$(
-  {
-    git diff "$BASE_REF" 2>/dev/null || true
-    git ls-files --others --exclude-standard 2>/dev/null \
-      | grep -Ev '^\.factory/runs/' \
-      | while IFS= read -r f; do [ -f "$f" ] && cat "$f"; done || true
-  }
-)"
-
-code_review=false
-security_audit=false
-migration_guard=false
-ui_verify=false
-risk_level="green"
+code_review=false; security_audit=false; migration_guard=false; ui_verify=false
+risk=green
 reasons=()
+count() { printf '%s\n' "$1" | grep -c . || true; }
+paths() { printf '%s\n' "$APP" | grep -Ei "$1" >/dev/null; }
+lines() { printf '%s\n%s\n' "$ADDED" "$REMOVED" | grep -Ei "$1" >/dev/null; }
 
-if [ -z "$CHANGED_FILES" ]; then
-  cat <<'EOF'
-{"risk_level":"green","code_review":false,"security_audit":false,"migration_guard":false,"ui_verify":false,"changed_count":0,"reasons":["No changed files detected"]}
-EOF
-  exit 0
+# Many apps keep their data shape in ordinary code (db.ts, store.js), not in SQL or a schema file.
+# Compare the field names in those files before and after the change.
+DATA_FILE='(^|/)(db|database|data|stores?|storage|persistence|repositor(y|ies)|entit(y|ies)|schemas?|models?)[/._-]|[._-](db|store|storage|repository|entity|schema|model)\.[A-Za-z]+$'
+DATA_CODE='localStorage\.setItem|AsyncStorage\.setItem|writeFile(Sync)?\(|(pg|mysql|sqlite)Table\(|new (mongoose\.)?Schema\(|declarative_base|DeclarativeBase'
+fields() { # names used as "name:" keys or as Python columns, comments left out
+  sed -E 's#^[[:space:]]*(//|\*|/\*|\#).*$##; s#[[:space:]]//.*$##' \
+    | grep -oE "[A-Za-z_][A-Za-z0-9_]*[\"']?\\??:([^:]|$)|^[[:space:]]+[a-z_][a-z0-9_]*[[:space:]]*=[[:space:]]*(db\.|models\.|sa\.)?(Column|mapped_column|[A-Z][A-Za-z]*Field)\(" \
+    | grep -oE '[A-Za-z_][A-Za-z0-9_]*' | grep -Ev '^(db|models|sa|Column|mapped_column|[A-Z][A-Za-z]*Field|default|case|https?)$' | sort -u || true
+}
+GONE=""; NEW=""
+while IFS= read -r f; do
+  [ -n "$f" ] || continue
+  before="$(git show "$BASE:$f" 2>/dev/null || true)"
+  [ -n "$before" ] || continue
+  after=""; if [ -f "$f" ]; then after="$(cat "$f")"; fi
+  printf '%s\n' "$f" | grep -Ei "$DATA_FILE" >/dev/null || printf '%s\n' "$before" | grep -E "$DATA_CODE" >/dev/null || continue
+  b="$(printf '%s\n' "$before" | fields)"; a="$(printf '%s\n' "$after" | fields)"
+  GONE="$GONE $(comm -23 <(printf '%s\n' "$b") <(printf '%s\n' "$a") | tr '\n' ' ')"
+  NEW="$NEW $(comm -13 <(printf '%s\n' "$b") <(printf '%s\n' "$a") | tr '\n' ' ')"
+done <<EOT
+$APP
+EOT
+GONE="$(echo $GONE | cut -c1-120)"; NEW="$(echo $NEW | cut -c1-120)"
+
+n_app="$(count "$APP")"
+n_lines=$(( $(count "$ADDED") + $(count "$REMOVED") ))
+
+if [ "$n_app" -gt 0 ]; then
+  if paths '\.(tsx|jsx|css|scss|html|vue|svelte|astro)$|(^|/)(components|pages|public|ui)/' || lines '<(html|body|main|form|button|input)[ >]'; then
+    ui_verify=true; reasons+=("What people see changed")
+  fi
+  if paths '(^|/|[._-])(auth|login|signup|session|cookies?|jwt|oauth|rbac|permissions?|billing|stripe|payments?|checkout|webhooks?|middleware|security|api|routes?|server|actions)([/._-]|$)|(^|/)(package\.json|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|requirements\.txt|pyproject\.toml|Dockerfile|firestore\.rules|vercel\.json)$' \
+    || lines 'authorization|set-cookie|jwt|stripe|password|secret|api_?key|req(uest)?\.(params|body|query|json|formData)|searchParams|dangerouslySetInnerHTML|innerHTML|eval\(|child_process|subprocess|cors|row level security|create policy|use server'; then
+    security_audit=true; risk=amber; reasons+=("Touches logins, input, payments, packages or access rules")
+  fi
+  if paths '(^|/)(migrations?|prisma|drizzle|supabase)/|\.sql$|(^|/)schema\.(ts|js|py|prisma|rb)$|(^|/)models?(/|\.py$)' \
+    || lines '(drop|alter|create|truncate)[[:space:]]+(table|column|database)|delete[[:space:]]+from'; then
+    migration_guard=true; risk=red; reasons+=("Changes how saved data is stored")
+  fi
+  if [ -n "$GONE" ]; then
+    migration_guard=true; risk=red; reasons+=("Stored fields were removed or renamed: $GONE")
+  elif [ -n "$NEW" ] && [ "$migration_guard" = false ]; then
+    if [ "$risk" = green ]; then risk=amber; fi
+    reasons+=("New stored fields, which older records will not have: $NEW")
+  fi
+  if paths '(^|/|[._-])(auth|login|session|rbac|permissions?|billing|stripe|payments?|checkout)([/._-]|$)'; then
+    risk=red; reasons+=("Changes login, permission or payment code")
+  fi
+  # A tiny, low-risk tweak doesn't need a paid review.
+  if [ "$risk" != green ] || [ "$n_app" -gt 2 ] || [ "$n_lines" -gt 20 ]; then
+    code_review=true; reasons+=("App code changed")
+  fi
+elif [ -n "$CODE" ]; then
+  code_review=true; reasons+=("Tests changed")
 fi
-
-changed_count="$(printf '%s\n' "$CHANGED_FILES" | wc -l | tr -d ' ')"
-
-# Non-doc code changes trigger unified @reviewer
-if printf '%s\n' "$CHANGED_FILES" | grep -Evq '\.(md|txt|png|jpg|jpeg|svg|gif|ico)$'; then
+if [ -n "$HARNESS" ]; then
   code_review=true
-  reasons+=("Non-documentation files modified")
+  if [ "$risk" = green ]; then risk=amber; fi
+  reasons+=("Changes the factory's own safety checks")
 fi
+if [ ${#reasons[@]} -eq 0 ]; then reasons+=("Nothing risky: documents, images or a tiny tweak"); fi
 
-# UI / frontend changes trigger @verifier
-if printf '%s\n' "$CHANGED_FILES" | grep -Eq '(\.(tsx|jsx|css|scss|html|vue|svelte)$|(^|/)components/|(^|/)pages/|(^|/)app/|(^|/)public/|(^|/)ui/)'; then
-  ui_verify=true
-  reasons+=("Frontend or UI files modified")
-fi
-
-# Security-sensitive paths or diff patterns enable AppSec checklist inside @reviewer
-if printf '%s\n' "$CHANGED_FILES" | grep -Eiq '(auth|login|session|cookie|jwt|oauth|rbac|permission|billing|stripe|payment|webhook|middleware|server\.|api/|routes/|package\.json|package-lock\.json|pnpm-lock\.yaml|requirements\.txt|\.env|security)' \
-   || printf '%s\n' "$DIFF_CONTENT" | grep -Eiq '(authorization|set-cookie|jwt|stripe|password|secret|token|req\.params|req\.body|dangerouslySetInnerHTML|innerHTML|eval\(|child_process)'; then
-  security_audit=true
-  risk_level="amber"
-  reasons+=("Auth, API, billing, dependency, or security-sensitive code touched")
-fi
-
-# DB schema / migration / destructive SQL triggers @data-migration-guard + Red risk
-if printf '%s\n' "$CHANGED_FILES" | grep -Eiq '(migration|schema|prisma|drizzle|\.sql$|db/|database/|models/)' \
-   || printf '%s\n' "$DIFF_CONTENT" | grep -Eiq '(DROP TABLE|DROP COLUMN|ALTER TABLE|TRUNCATE|DELETE FROM|CREATE TABLE)'; then
-  migration_guard=true
-  risk_level="red"
-  reasons+=("Database schema, migration, or data-model files touched")
-fi
-
-# Billing or auth deletions escalate to Red risk
-if printf '%s\n' "$CHANGED_FILES" | grep -Eiq '(auth|billing|stripe|payment|rbac|permission)'; then
-  risk_level="red"
-fi
-
-# Format reasons as JSON array safely using node or jq or python
-if command -v node >/dev/null 2>&1; then
-  node -e '
-    const [risk, cr, sa, mg, ui, cnt, ...reasons] = process.argv.slice(1);
-    console.log(JSON.stringify({
-      risk_level: risk,
-      code_review: cr === "true",
-      security_audit: sa === "true",
-      migration_guard: mg === "true",
-      ui_verify: ui === "true",
-      changed_count: Number(cnt),
-      reasons
-    }));
-  ' "$risk_level" "$code_review" "$security_audit" "$migration_guard" "$ui_verify" "$changed_count" "${reasons[@]}"
-else
-  printf '{"risk_level":"%s","code_review":%s,"security_audit":%s,"migration_guard":%s,"ui_verify":%s,"changed_count":%s}\n' \
-    "$risk_level" "$code_review" "$security_audit" "$migration_guard" "$ui_verify" "$changed_count"
-fi
+printf '{"risk_level":"%s","code_review":%s,"security_audit":%s,"migration_guard":%s,"ui_verify":%s,"changed_count":%s,"base_sha":"%s","reasons":%s}\n' \
+  "$risk" "$code_review" "$security_audit" "$migration_guard" "$ui_verify" "$(count "$ALL")" "$BASE" "$(json_array "${reasons[@]}")"

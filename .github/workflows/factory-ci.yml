@@ -1,45 +1,67 @@
-name: Factory CI (Non-Bypassable Security & Quality Gate)
+name: Factory checks
 
 on:
   pull_request:
-    branches: [main]
   push:
-    branches: [main]
+    branches: [main, master]
 
 permissions:
   contents: read
-  pull-requests: write
+
+env:
+  # What this change is compared with
+  BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
 
 jobs:
   verify:
-    name: Deterministic Verify & Anti-Gaming Gate
+    name: Tests, types, secrets
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
-
-      - name: Install dependencies (if package.json exists)
+          node-version: 22
+      - name: Pick the comparison point
+        run: git cat-file -e "$BASE^{commit}" 2>/dev/null || echo "BASE=$(git rev-parse HEAD^ 2>/dev/null || git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: New packages really exist
+        run: node scripts/check-deps.mjs "$BASE"
+      - name: Install packages
         run: |
-          if [ -f package.json ]; then npm ci; fi
-
-      - name: Run scripts/verify.sh
-        env:
-          VERIFY_BASE_REF: origin/main
-        run: ./scripts/verify.sh
-
-      - name: Classify diff risk & post plain-English Risk Card
-        if: github.event_name == 'pull_request'
+          corepack enable
+          git ls-files 'package.json' '*/package.json' | while IFS= read -r f; do
+            (
+              cd "$(dirname "$f")"
+              if   [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile
+              elif [ -f yarn.lock ]; then yarn install --immutable || yarn install --frozen-lockfile
+              elif [ -f bun.lock ] || [ -f bun.lockb ]; then npx --yes bun install --frozen-lockfile
+              elif [ -f package-lock.json ]; then npm ci
+              fi
+            ) < /dev/null || exit 1
+          done
+          if [ -f requirements.txt ]; then pip install -r requirements.txt pytest ruff
+          elif [ -f pyproject.toml ]; then pip install -e . pytest ruff; fi
+      - name: Verify
+        run: VERIFY_BASE_REF="$BASE" ./scripts/verify.sh
+      - name: Risk card
+        if: always()
         run: |
-          CLASSIFICATION="$(./scripts/classify-diff.sh origin/main)"
-          echo "Diff classification: $CLASSIFICATION"
+          ./scripts/classify-diff.sh "$BASE" | jq -r '
+            "## Risk: \(.risk_level | ascii_upcase)", "", (.reasons[] | "- " + .),
+            "", "Needs: " + ([if .code_review then "code review" else empty end, if .security_audit then "security audit" else empty end, if .migration_guard then "data safety check" else empty end, if .ui_verify then "try it in a browser" else empty end] | if length == 0 then "nothing special" else join(", ") end)' >> "$GITHUB_STEP_SUMMARY"
+          if [ -f .factory/runs/last-verify.json ]; then
+            jq -r '"", "**Checks:** \(.status)", (.gaps[] | "- Not checked: " + .)' .factory/runs/last-verify.json >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Known holes in packages
+        run: |
+          git ls-files 'package-lock.json' '*/package-lock.json' | while IFS= read -r f; do
+            (cd "$(dirname "$f")" && npm audit --omit=dev --audit-level=high) || exit 1
+          done
 
   secrets:
-    name: Secret Scan (Gitleaks)
+    name: Secrets in history
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -49,29 +71,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  sast:
-    name: SAST (Semgrep + Vibe Security Rules)
+  security:
+    name: Security patterns
     runs-on: ubuntu-latest
     container:
       image: semgrep/semgrep
     steps:
       - uses: actions/checkout@v4
-      - name: Run Semgrep OWASP + custom vibe rules
-        run: semgrep scan --config p/owasp-top-ten --config .semgrep/vibe-security.yml --error
-
-  dependencies:
-    name: Dependency Audit & Slopsquatting Gate
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Run npm audit (if package-lock.json exists)
-        run: |
-          if [ -f package-lock.json ]; then npm audit --audit-level=high; fi
-      - name: Flag newly added packages on PRs
-        if: github.event_name == 'pull_request'
-        run: |
-          if git diff origin/main...HEAD -- package.json | grep -Eq '^\+\s*"[^"]+":\s*"'; then
-            echo "::warning::New package dependency detected in package.json. Verify package legitimacy (anti-slopsquatting) before merging."
-          fi
+      - run: semgrep scan --config p/owasp-top-ten --config .semgrep/vibe-security.yml --error

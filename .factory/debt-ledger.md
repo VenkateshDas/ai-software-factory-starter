@@ -1,7 +1,4 @@
-# Debt Ledger (Ponytail Pattern)
+# Shortcuts we took on purpose
 
-Deliberate shortcuts accepted to keep changes lean and shippable. Reviewed periodically—never silently forgotten.
-
-| Date | Task / PR | Shortcut Taken | Why It Was Safe Now | Trigger to Revisit |
+| Date | Task | Shortcut | Why it is fine for now | Fix it when |
 | :--- | :--- | :--- | :--- | :--- |
-| — | — | *(No entries yet)* | — | — |
