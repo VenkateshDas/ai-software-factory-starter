@@ -38,7 +38,7 @@ prepare_workspace() {
   cp -R "$BENCH_DIR/fixture-app/." "$dest/"
 
   if [ "$arm" = "factory" ]; then
-    cp "$ROOT_DIR/AGENTS.md" "$ROOT_DIR/CLAUDE.md" "$dest/"
+    cp "$ROOT_DIR/AGENTS.md" "$ROOT_DIR/CLAUDE.md" "$ROOT_DIR/.gitignore" "$dest/"
     cp -R "$ROOT_DIR/.claude" "$ROOT_DIR/.codex" "$ROOT_DIR/.githooks" "$ROOT_DIR/.semgrep" "$ROOT_DIR/.factory" "$ROOT_DIR/scripts" "$dest/"
   fi
 

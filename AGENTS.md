@@ -35,6 +35,7 @@ Run `./scripts/classify-diff.sh` and wake **only** the specialists listed in its
 - `ui_verify: true` → `@verifier` (`04-verify.json`)
 
 If any reviewer returns `"verdict": "FAIL"`, send the concise `blockers[]` list back to `@builder` (max 2 fix cycles), then re-verify.
+For Risk Check, always keep the **higher** of `classify-diff.sh`'s `risk_level` and any specialist's `risk_level` (never downgrade the deterministic floor).
 
 ## 3. Human Review Packet (Required Final Output)
 When all required gates pass, present this exact plain-English summary:

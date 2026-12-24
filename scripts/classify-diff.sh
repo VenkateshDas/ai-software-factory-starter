@@ -16,13 +16,13 @@ if [ -z "$BASE_REF" ]; then
   fi
 fi
 
-# Collect changed files across committed branch diff, staged, and unstaged changes
+# Collect changed files across committed branch diff, staged, and unstaged changes (excluding transient .factory/runs/)
 CHANGED_FILES="$(
   {
     git diff --name-only "$BASE_REF" 2>/dev/null || true
     git diff --name-only --cached 2>/dev/null || true
     git ls-files --others --exclude-standard 2>/dev/null || true
-  } | sort -u | grep -v '^$' || true
+  } | grep -Ev '^\.factory/runs/' | sort -u | grep -v '^$' || true
 )"
 
 DIFF_CONTENT="$(
@@ -63,7 +63,7 @@ if printf '%s\n' "$CHANGED_FILES" | grep -Eq '(\.(tsx|jsx|css|scss|html|vue|svel
 fi
 
 # Security-sensitive paths or diff patterns trigger @security-auditor
-if printf '%s\n' "$CHANGED_FILES" | grep -Eiq '(auth|login|session|cookie|jwt|oauth|rbac|permission|billing|stripe|payment|webhook|middleware|api/|routes/|package\.json|package-lock\.json|pnpm-lock\.yaml|requirements\.txt|\.env|security)' \
+if printf '%s\n' "$CHANGED_FILES" | grep -Eiq '(auth|login|session|cookie|jwt|oauth|rbac|permission|billing|stripe|payment|webhook|middleware|server\.|api/|routes/|package\.json|package-lock\.json|pnpm-lock\.yaml|requirements\.txt|\.env|security)' \
    || printf '%s\n' "$DIFF_CONTENT" | grep -Eiq '(authorization|set-cookie|jwt|stripe|password|secret|token|req\.params|req\.body|dangerouslySetInnerHTML|innerHTML|eval\(|child_process)'; then
   security_audit=true
   risk_level="amber"

@@ -21,6 +21,7 @@ You implement `.factory/runs/<task-id>/01-spec.md` on branch `factory/<task-id>`
 1. Never weaken, skip, or delete existing tests to make `verify.sh` pass.
 2. Never add `@ts-ignore`, `eslint-disable`, `as any`, or hardcoded fallback secrets (`|| "dev-secret"`).
 3. Run `./scripts/verify.sh` before finishing. If it fails twice on the same error, **stop** and report failure so the Leader invokes `@debugger`.
+4. Commit your source/test changes (excluding `.factory/runs/`) on `factory/<task-id>` so `head_sha` in `02-build.json` gives reviewers a clean `base_sha..head_sha` diff.
 
 ## Required Output (`.factory/runs/<task-id>/02-build.json`)
 ```json
