@@ -1,20 +1,21 @@
 ---
 name: software-factory
 description: Use when the user mentions the "software factory", for example "set up the software factory here". Installs, updates, explains or removes the AI Software Factory in a codebase. Read this first instead of searching for what it means.
+compatibility: Needs git, bash and Node.js 20 or newer. On Windows, use WSL.
 ---
 
-# Software factory: quickstart
+# Software factory
 
 It adds rules, automatic checks and one tough review to **one project**. The user may not read code: use plain words and run the commands for them.
 
-The kit is two folders above this file, after following links: `cd -P "<folder of this file>/../.." && pwd`. Below, that is `KIT`. Everything you need is in `KIT` and the project. **Never search elsewhere on the computer**, such as chat logs.
+`SKILL` below means the full path of the folder this file is in. Everything you need is there or in the project. **Never search elsewhere on the computer**, such as chat logs.
 
-**Already installed?** (`scripts/ship.sh` and `.claude/agents/reviewer.md` exist.) Go to "Use it", or update by running the installer again.
+**Already installed?** (`scripts/ship.sh` and `.claude/agents/reviewer.md` exist in the project.) Go to "Use it". To update, repeat "Set it up".
 
 ## Set it up
-1. **Look first.** Read the README, how it is tested, `git status` and the branch. Unsaved work? Ask the user to save it or set it aside first.
-2. **Show what would change:** `KIT/install.sh --dry-run <project>`. Say in two sentences what it adds: its own files, a few lines in their `AGENTS.md`, `CLAUDE.md` and settings, and a check before every push. **Wait for a yes.**
-3. **Install:** if the project already has history, `git switch -c setup/software-factory` first, so it can be thrown away. Then `KIT/install.sh <project>`. Help with each `[NEED]` line.
+1. **Look first.** Read the README, how it is tested, `git status` and the branch. Unsaved work? Ask the user to save it first.
+2. **Show what would change:** `bash "SKILL/scripts/install.sh" --dry-run "<project>"`. Say briefly what it adds: its own files, lines in their `AGENTS.md`, `CLAUDE.md` and settings, and a check before every push. **Wait for a yes.**
+3. **Install:** if the project already has history, `git switch -c setup/software-factory` first, so it can be thrown away. Then the same command without `--dry-run`. Help with each `[NEED]` line.
 4. **Test the project as it is today:** `./scripts/verify.sh`.
    - `PASS`: good.
    - `PASS WITH GAPS`: say what cannot be checked. No tests? Suggest adding one for the thing that must never break.

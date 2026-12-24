@@ -2,7 +2,8 @@
 # tests/kit/run.sh [section] — Tests the kit itself in throwaway projects. No network, no AI, no cost.
 # Sections run at the same time, each in its own projects: verify classify guard stop ship github tools install codex prove skills deps
 set -uo pipefail
-KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SKILL="$REPO/skills/software-factory"; KIT="$SKILL/assets/project"; INSTALL="$SKILL/scripts/install.sh"
 TMP="$(mktemp -d)"
 trap 'cd /; rm -rf "$TMP"' EXIT
 export GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
@@ -22,7 +23,7 @@ project() { # a small working app with the kit installed, on main
   echo '{"name":"app","type":"module","scripts":{"test":"node --test test/*.test.mjs","lint":"node --check src/math.mjs"}}' > package.json
   echo 'export const add = (a, b) => a + b;' > src/math.mjs
   printf 'import test from "node:test";\nimport assert from "node:assert";\nimport { add } from "../src/math.mjs";\ntest("adds", () => assert.equal(add(1, 2), 3));\ntest("zero", () => assert.equal(add(0, 0), 0));\n' > test/math.test.mjs
-  bash "$KIT/install.sh" . >/dev/null 2>&1 || { echo "install failed"; exit 1; }
+  bash "$INSTALL" . >/dev/null 2>&1 || { echo "install failed"; exit 1; }
   save "baseline"
 }
 task() { ./scripts/start-task.sh "${1:-feature}" >/dev/null; sleep 1; }
@@ -249,25 +250,26 @@ s_install() {
 mkdir "$TMP/$SECTION/existing"; cd "$TMP/$SECTION/existing" || exit 1; git init -q -b main; mkdir .claude
 echo 'My own rules' > AGENTS.md; echo 'My notes' > CLAUDE.md; echo 'node_modules' > .gitignore
 echo '{"model":"opus","permissions":{"deny":["Read(secret)"]},"hooks":{"Stop":[{"hooks":[{"type":"command","command":"mine.sh"}]}]}}' > .claude/settings.json
-run bash "$KIT/install.sh" .; is 0 "installs into an existing project"
+run bash "$INSTALL" .; is 0 "installs into an existing project"
 grep -q 'My own rules' AGENTS.md && grep -q 'My notes' CLAUDE.md && ok || bad "keeps the user's own instructions"
 OUT="$(cat .claude/settings.json)"; says 'mine.sh' "keeps the user's hooks"; says 'stop-verify-gate' "adds the kit's hooks"; says 'Read(secret)' "keeps the user's rules"; says '"model"' "keeps other settings"
 [ ! -e benchmarks ] && [ ! -e tests/kit ] && ok || bad "does not copy the kit's own tests"
-git add -A; cp -R . "$TMP/$SECTION/once"; bash "$KIT/install.sh" . >/dev/null 2>&1; run diff -r -x .git . "$TMP/$SECTION/once"; is 0 "installing twice changes nothing"
-mkdir -p .claude/agents; git -C "$KIT" show 2a849be:.claude/agents/architect.md > .claude/agents/architect.md 2>/dev/null || true; echo mine > .claude/agents/builder.md
-if [ -s .claude/agents/architect.md ]; then run bash "$KIT/install.sh" .; [ ! -e .claude/agents/architect.md ] && ok || bad "removes an old kit agent nobody edited"; [ -f .claude/agents/builder.md ] && ok || bad "keeps an old agent the user edited"; fi
-mkdir "$TMP/$SECTION/home"; run env HOME="$TMP/$SECTION/home" bash "$KIT/install.sh" --global; is 0 "adds the quickstart skill"
-L="$TMP/$SECTION/home/.claude/skills/software-factory"; [ -f "$L/SKILL.md" ] && [ "$(cd -P "$L/../.." && pwd)" = "$(cd -P "$KIT" && pwd)" ] && ok || bad "the skill can find the kit"
-run env HOME="$TMP/$SECTION/home" bash "$KIT/install.sh" --global; is 0 "and can be added again"
-rm "$L"; mkdir "$L"; run env HOME="$TMP/$SECTION/home" bash "$KIT/install.sh" --global; is 1 "never replaces a skill of yours"
-rmdir "$L"; mkdir -p "$TMP/$SECTION/home/.config/pi"; run env HOME="$TMP/$SECTION/home" bash "$KIT/install.sh" --global; says "Pi Roam" "adds the skill to Pi Roam when it is there"
-[ -f "$TMP/$SECTION/home/.config/pi/skills/software-factory/SKILL.md" ] && ok || bad "where Pi Roam looks for it"
-OUT="$(grep -n CLAUDE_ "$KIT/global/software-factory/SKILL.md")"; [ -z "$OUT" ] && ok || bad "the quickstart does not depend on Claude Code"
-run bash "$KIT/install.sh" "$KIT"; is 1 "refuses to install into itself"
+git add -A; cp -R . "$TMP/$SECTION/once"; bash "$INSTALL" . >/dev/null 2>&1; run diff -r -x .git . "$TMP/$SECTION/once"; is 0 "installing twice changes nothing"
+mkdir -p .claude/agents; git -C "$REPO" show 2a849be:.claude/agents/architect.md > .claude/agents/architect.md 2>/dev/null || true; echo mine > .claude/agents/builder.md
+if [ -s .claude/agents/architect.md ]; then run bash "$INSTALL" .; [ ! -e .claude/agents/architect.md ] && ok || bad "removes an old kit agent nobody edited"; [ -f .claude/agents/builder.md ] && ok || bad "keeps an old agent the user edited"; fi
+run bash "$INSTALL" --dry-rnu; is 2 "a mistyped option changes nothing"; run bash "$INSTALL" --help; is 0 "explains itself"
+run bash "$INSTALL" "$REPO"; is 1 "refuses its own repository"; run env HOME="$PWD" bash "$INSTALL" .; is 1 "refuses the home folder"
+mkdir -p "$TMP/$SECTION/copy" "$TMP/$SECTION/my shop"; cp -R "$SKILL" "$TMP/$SECTION/copy/sf"; cd "$TMP/$SECTION/my shop" || exit 1; mkdir -p .agents/skills/mine; echo hi > .agents/skills/mine/SKILL.md
+run bash "$TMP/$SECTION/copy/sf/scripts/install.sh" "$PWD"; is 0 "works from a copy of the skill folder alone"
+[ -f .agents/skills/rescue/SKILL.md ] && [ -f .agents/skills/mine/SKILL.md ] && ok || bad "other tools find the kit's skills next to yours"
+OUT="$(grep -n CLAUDE_ "$SKILL/SKILL.md")"; [ -z "$OUT" ] && ok || bad "the skill does not depend on Claude Code"
+OUT="$(find "$REPO" -name SKILL.md -not -path "$SKILL/*" -not -path '*/.git/*')"; [ -z "$OUT" ] && ok || bad "only one skill is offered"
+OUT="$(node -e 'const r=(f)=>JSON.parse(require("fs").readFileSync(process.argv[1]+"/.claude-plugin/"+f)); if (r("marketplace.json").plugins[0].name !== r("plugin.json").name) throw 1' "$REPO" 2>&1)" && ok || bad "the plugin files agree"
+run bash "$INSTALL" "$KIT"; is 1 "refuses to install into itself"
 }
 
 s_codex() {
-OUT="$(grep -nE "uses: " "$KIT"/.github/workflows/*.yml | grep -vE "@[0-9a-f]{40}( |$)")"; [ -z "$OUT" ] && ok || bad "GitHub steps are pinned to exact versions"
+OUT="$(grep -nE "uses: " "$KIT"/.github/workflows/*.yml "$REPO"/.github/workflows/*.yml | grep -vE "@[0-9a-f]{40}( |$)")"; [ -z "$OUT" ] && ok || bad "GitHub steps are pinned to exact versions"
 cd "$KIT" && run ./scripts/sync-codex.sh --check; is 0 "Codex agents match the Claude agents"
 }
 
@@ -312,7 +314,7 @@ PROVE_TEST_CMD="python3 -c 'import sys; sys.dont_write_bytecode=True; sys.path.i
 
 s_skills() { # short, findable and complete
 cd "$KIT" || exit 1; local f n s
-for f in .claude/skills/*/SKILL.md global/*/SKILL.md; do
+for f in .claude/skills/*/SKILL.md "$SKILL/SKILL.md"; do
   n="$(basename "$(dirname "$f")")"; OUT="$f"
   grep -qx "name: $n" "$f" && grep -q '^description: .*\(Use\|before\|when\)' "$f" && ok || bad "$n says what it is and when to use it"
   [ "$(wc -w < "$f")" -le 550 ] && ok || bad "$n is 550 words or fewer"

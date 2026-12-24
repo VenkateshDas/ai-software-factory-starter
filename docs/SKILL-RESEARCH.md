@@ -1,6 +1,6 @@
 # Engineering skills: what we read, took and left out
 
-Read on 2026-12-24, at the commits listed in [the notices](../.claude/skills/THIRD_PARTY_NOTICES.md).
+Read on 2026-12-24, at the commits listed in [the notices](../skills/software-factory/assets/project/.claude/skills/THIRD_PARTY_NOTICES.md).
 
 ## What the evidence says
 - **Most skills do nothing.** [SWE-Skills-Bench](https://arxiv.org/abs/2603.15401) ran 98 public software engineering skills over 3,920 paired tests. 92 had no significant effect, and the average pass rate moved from 76.6% to 76.9%.

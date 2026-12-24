@@ -1,38 +1,35 @@
 #!/usr/bin/env bash
-# install.sh [project-folder] — Adds the factory to a new or existing project. Safe to run again to update.
-#   --dry-run   show what would happen and change nothing
-# install.sh --global    — Adds only the "software-factory" skill to your own Claude Code (and Pi Roam, if you have it), so you can say
-#                          "set up the software factory here" in any project. No project is changed.
-#
-# Your own files are never overwritten: AGENTS.md, CLAUDE.md, .gitignore and settings are added to, not replaced.
-# Kit-owned files (scripts, hooks, agents, skills) are updated.
+# install.sh — Adds the software factory to one project, or updates it. No network, no questions asked.
 
 set -euo pipefail
-KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-if [ "${1:-}" = --global ]; then
-  add_link() {
-    local link="$1/software-factory"
-    if [ -e "$link" ] || [ -L "$link" ]; then
-      [ -L "$link" ] || { echo "You already have your own skill at $link. Move it away first." >&2; exit 1; }
-      rm "$link"
-    fi
-    mkdir -p "$1"
-    ln -s "$KIT/global/software-factory" "$link"
-  }
-  add_link "$HOME/.claude/skills"
-  if [ -d "$HOME/.config/pi" ] || [ -d "$HOME/Library/Application Support/Pi" ]; then
-    add_link "$HOME/.config/pi/skills"
-    echo "Added to Pi Roam too."
-  fi
-  echo "Installed. Keep this folder where it is: $KIT"
-  echo "Open a new session in any project and say: Set up the software factory here."
-  exit 0
-fi
-DRY=0; DEST="."
-for a in "$@"; do case "$a" in --dry-run) DRY=1 ;; *) DEST="$a" ;; esac; done
+usage() { cat <<'EOF'
+Usage: install.sh [--dry-run] [project-folder]
+
+Adds the AI Software Factory to a new or existing project (default: the current folder).
+Run it again to update. Your own files are added to, never replaced.
+
+  --dry-run   list what would change and change nothing
+  --help      show this
+
+Exit codes: 0 done, 1 could not install (the message says why), 2 wrong option
+EOF
+}
+SKILL="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+KIT="$SKILL/assets/project"
+DRY=0; DEST="."; FOLDERS=0
+for a in "$@"; do case "$a" in
+  --dry-run) DRY=1 ;;
+  -h|--help) usage; exit 0 ;;
+  -*) echo "Unknown option: $a" >&2; usage >&2; exit 2 ;;
+  *) DEST="$a"; FOLDERS=$((FOLDERS + 1)) ;;
+esac; done
+[ $FOLDERS -le 1 ] || { echo "Give one project folder. If its name has spaces, put it in quotes." >&2; exit 2; }
+[ -f "$KIT/AGENTS.md" ] || { echo "This copy of the skill is incomplete ($KIT is missing). Install the skill again." >&2; exit 1; }
 [ -d "$DEST" ] || { echo "No such folder: $DEST" >&2; exit 1; }
-DEST="$(cd "$DEST" && pwd)"
-[ "$DEST" != "$KIT" ] || { echo "That is the kit itself. Give the folder of your own project." >&2; exit 1; }
+DEST="$(cd -P "$DEST" && pwd)"
+case "$DEST/" in "$SKILL/"*) echo "That is the skill itself. Give the folder of your own project." >&2; exit 1 ;; esac
+[ ! -f "$DEST/skills/software-factory/assets/retired-files.txt" ] || { echo "That is the kit's own repository. Give the folder of your own project." >&2; exit 1; }
+[ "$DEST" != "$(cd -P "$HOME" 2>/dev/null && pwd)" ] || { echo "That is your home folder. Give the folder of one project." >&2; exit 1; }
 command -v node >/dev/null 2>&1 || { echo "Node.js is needed. Install the LTS version from https://nodejs.org and try again." >&2; exit 1; }
 
 say() { echo "  $1"; }
@@ -52,25 +49,27 @@ append() { # append <file> <marker> <text>
 echo "Installing the AI Software Factory into $DEST"
 cd "$KIT"
 find .claude/agents .claude/hooks .claude/skills .codex/agents scripts .githooks .semgrep -type f ! -name .DS_Store | sort | while IFS= read -r f; do put "$f"; done
-# Agents and skills the kit no longer has. Removed only if you never edited them.
-for n in architect builder explorer debugger verifier data-migration-guard code-reviewer security-auditor; do
-  OLD="${OLD:-} .claude/agents/$n.md .codex/agents/$n.toml"
-done
-for n in ponytail-lean pstack-principles; do OLD="$OLD .claude/skills/$n/SKILL.md"; done
-for f in $OLD; do
+# Files older versions installed. Removed only if you never edited them.
+while read -r f _; do
+  case "$f" in ''|'#'*) continue ;; esac
   [ -f "$DEST/$f" ] || continue
-  if git log --all --format=%H -- "$f" 2>/dev/null | while read -r c; do git rev-parse -q --verify "$c:$f" || true; done | grep -qx "$(git hash-object --no-filters "$DEST/$f")"; then
+  if grep -Fqx "$f $(git hash-object --no-filters "$DEST/$f")" "$SKILL/assets/retired-files.txt"; then
     say "remove  $f (no longer used)"
-    if [ $DRY = 0 ]; then rm "$DEST/$f"; rmdir "$(dirname "$DEST/$f")" 2>/dev/null || true; fi
+    if [ $DRY = 0 ]; then rm "${DEST:?}/${f:?}"; rmdir "$(dirname "$DEST/$f")" 2>/dev/null || true; fi
   else say "keep    $f (you changed it; the kit no longer uses it)"; fi
-done
+done <<< "$(awk '!seen[$1]++' "$SKILL/assets/retired-files.txt")"
 put .codex/hooks.json
 put .factory/README.md
 for f in .codex/config.toml .factory/debt-ledger.md .github/workflows/factory-ci.yml .github/CODEOWNERS .mcp.json .env.example; do put_new "$f"; done
 
-if [ -L "$DEST/.agents/skills" ] || [ -d "$DEST/.agents/skills" ]; then :; else
-  say "add     .agents/skills (so Codex finds the skills)"
-  [ $DRY = 1 ] || { mkdir -p "$DEST/.agents"; ln -s ../.claude/skills "$DEST/.agents/skills"; }
+# Codex and other tools look in .agents/skills. One link per skill, so skills already there keep working.
+if [ ! -L "$DEST/.agents/skills" ]; then
+  for d in .claude/skills/*/; do
+    n="$(basename "$d")"; l="$DEST/.agents/skills/$n"
+    if [ -e "$l" ] || [ -L "$l" ]; then continue; fi
+    say "add     .agents/skills/$n (link)"
+    [ $DRY = 1 ] || { mkdir -p "$DEST/.agents/skills"; ln -s "../../.claude/skills/$n" "$l"; }
+  done
 fi
 
 if [ ! -e "$DEST/AGENTS.md" ] || grep -q '^# AGENTS.md — Factory Rules' "$DEST/AGENTS.md"; then put AGENTS.md
@@ -112,4 +111,4 @@ JS
 
 if [ $DRY = 1 ]; then echo "Dry run: nothing was changed."; exit 0; fi
 echo "Installed. Setting up..."
-cd "$DEST" && ./scripts/bootstrap.sh || true
+cd "$DEST" && bash ./scripts/bootstrap.sh || true

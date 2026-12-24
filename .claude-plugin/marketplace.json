@@ -1,0 +1,12 @@
+{
+  "name": "ai-software-factory",
+  "owner": { "name": "VenkateshDas" },
+  "description": "The AI Software Factory: checks and one tough review for people who build with AI and don't read code.",
+  "plugins": [
+    {
+      "name": "software-factory",
+      "source": "./",
+      "description": "Sets up the AI Software Factory in any project: rules, automatic checks and one tough review before shipping."
+    }
+  ]
+}

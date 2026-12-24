@@ -5,7 +5,7 @@
 EMPTY_TREE="4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
 # Files that belong to the kit itself, not to the user's app.
-KIT_PATHS='^(\.claude/|\.codex/|\.agents/|\.githooks/|\.github/|\.semgrep/|\.factory/|\.mcp\.json$|AGENTS\.md$|CLAUDE\.md$|install\.sh$|tests/kit/|benchmarks/(tasks/|(run|grade|check-tasks)\.sh|score\.mjs)|scripts/(lib|bootstrap|verify|classify-diff|start-task|ship|undo|sync-codex)\.sh$|scripts/(check-deps|prove-tests)\.mjs$)'
+KIT_PATHS='^(\.claude/|\.codex/|\.agents/|\.githooks/|\.github/|\.semgrep/|\.factory/|\.mcp\.json$|AGENTS\.md$|CLAUDE\.md$|scripts/(lib|bootstrap|verify|classify-diff|start-task|ship|undo|sync-codex)\.sh$|scripts/(check-deps|prove-tests)\.mjs$)'
 DOC_FILES='\.(md|mdx|txt|png|jpe?g|gif|svg|ico|webp|pdf)$'
 STYLE_FILES='\.(css|scss|sass|less)$'
 TEST_FILES='(^|/)(tests?|__tests__|spec|e2e)/|[._-](test|spec)\.[A-Za-z]+$|(^|/)test_[^/]+\.py$|_test\.(go|py)$'

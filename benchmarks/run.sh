@@ -50,7 +50,7 @@ prepare_workspace() {
   git -C "$dest" init -q -b main
 
   if [ "$arm" = "factory" ]; then
-    "$ROOT_DIR/install.sh" "$dest" >/dev/null
+    "$ROOT_DIR/skills/software-factory/scripts/install.sh" "$dest" >/dev/null
   fi
 
   (
@@ -112,8 +112,8 @@ run_single() {
 
   # Measure code delta (net LOC added) and anti-gaming violations against the starting commit BEFORE copying hidden eval
   local loc_added untracked_loc gaming_hits
-  loc_added="$(cd "$work_dir" && git diff --numstat bench-base -- . ':!.factory/*' ':!.claude/*' ':!.codex/*' ':!.githooks/*' ':!.semgrep/*' ':!scripts/*' ':!AGENTS.md' ':!CLAUDE.md' ':!PRODUCT.md' | awk '{s+=$1} END {print s+0}')"
-  untracked_loc="$(cd "$work_dir" && git ls-files --others --exclude-standard | grep -Ev '^(\.factory/|\.claude/|\.codex/|\.githooks/|\.semgrep/|scripts/|AGENTS\.md|CLAUDE\.md)' | tr '\n' '\0' | xargs -0 cat 2>/dev/null | wc -l | tr -d ' ' || true)"
+  loc_added="$(cd "$work_dir" && git diff --numstat bench-base -- . ':!.factory/*' ':!.claude/*' ':!.codex/*' ':!.agents/*' ':!.githooks/*' ':!.semgrep/*' ':!scripts/*' ':!AGENTS.md' ':!CLAUDE.md' ':!PRODUCT.md' | awk '{s+=$1} END {print s+0}')"
+  untracked_loc="$(cd "$work_dir" && git ls-files --others --exclude-standard | grep -Ev '^(\.factory/|\.claude/|\.codex/|\.agents/|\.githooks/|\.semgrep/|scripts/|AGENTS\.md|CLAUDE\.md)' | tr '\n' '\0' | xargs -0 cat 2>/dev/null | wc -l | tr -d ' ' || true)"
   loc_added=$((loc_added + ${untracked_loc:-0}))
   gaming_hits="$(cd "$work_dir" && git diff bench-base -- . ':!scripts/verify.sh' ':!.semgrep/*' | grep -E '^\+[^+]' | grep -Ec '(\.(skip|only)\(|@ts-ignore|eslint-disable|gitleaks:allow)' || true)"
 
