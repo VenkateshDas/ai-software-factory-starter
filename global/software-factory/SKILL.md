@@ -1,6 +1,6 @@
 ---
 name: software-factory
-description: Sets up the AI Software Factory in a codebase, new or existing, and explains how to use it. Use only when the user asks to set up, install, update, explain or remove the software factory.
+description: Use when the user mentions the "software factory", for example "set up the software factory here". Installs, updates, explains or removes the AI Software Factory in a codebase. Read this first instead of searching for what it means.
 ---
 
 # Software factory: quickstart
