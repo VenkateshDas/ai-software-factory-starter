@@ -20,7 +20,26 @@
       "Edit(scripts/verify.sh)",
       "Edit(scripts/classify-diff.sh)",
       "Edit(scripts/ship.sh)",
-      "Edit(scripts/undo.sh)"
+      "Edit(scripts/undo.sh)",
+      "Edit(.mcp.json)",
+      "Edit(scripts/start-task.sh)",
+      "Edit(scripts/bootstrap.sh)",
+      "Edit(scripts/sync-codex.sh)",
+      "Edit(scripts/prove-tests.mjs)",
+      "Edit(scripts/check-deps.mjs)",
+      "Bash(gh pr merge:*)",
+      "Bash(vercel --prod:*)",
+      "Bash(vercel deploy --prod:*)",
+      "Bash(npx vercel --prod:*)",
+      "Bash(netlify deploy --prod:*)",
+      "Bash(npx netlify deploy --prod:*)",
+      "Bash(firebase deploy:*)",
+      "Bash(npx firebase deploy:*)",
+      "Bash(wrangler deploy:*)",
+      "Bash(npx wrangler deploy:*)",
+      "Bash(fly deploy:*)",
+      "Bash(supabase db push:*)",
+      "Bash(npx supabase db push:*)"
     ],
     "deny": [
       "Read(.env)",
@@ -34,21 +53,41 @@
       "Edit(.env.development)",
       "Edit(.env.staging)",
       "Edit(.env.production)",
-      "Edit(.env.*.local)"
+      "Edit(.env.*.local)",
+      "Edit(.factory/runs/**/03-review.json)"
     ]
   },
   "hooks": {
     "SessionStart": [
-      { "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.sh\"" }] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.sh\""
+          }
+        ]
+      }
     ],
     "PreToolUse": [
       { "matcher": "Bash", "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/pre-tool-guard.sh\"" }] }
     ],
     "PostToolUse": [
-      { "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/post-edit-format.sh\"" }] }
+      { "matcher": "Edit|Write", "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/post-edit-format.sh\"" }] },
+      { "matcher": "SubagentHandback", "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/save-review.sh\"" }] }
     ],
     "Stop": [
-      { "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/stop-verify-gate.sh\"", "timeout": 300 }] }
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/stop-verify-gate.sh\"",
+            "timeout": 300
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      { "matcher": "reviewer", "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/save-review.sh\"" }] }
     ]
   }
 }

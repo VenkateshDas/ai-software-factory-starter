@@ -18,7 +18,7 @@ First reply: one calm sentence, then the single most useful question or action. 
 | **Broken only on this computer** | No rush. Go to step 2. |
 
 ## 2. Find the cause
-Start a task. Make the problem happen on demand, and check what changed last. If it is not obvious in one try, use `@debugger`.
+Start a task, make it fail in front of you, and find the cause before changing anything. After two failed fixes, use the `root-cause` skill.
 
 ## 3. Fix and prove it
 Write a test that fails because of this bug, fix the cause, and show the user the original steps now working.

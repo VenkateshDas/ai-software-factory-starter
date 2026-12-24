@@ -31,6 +31,18 @@ append() { # append <file> <marker> <text>
 echo "Installing the AI Software Factory into $DEST"
 cd "$KIT"
 find .claude/agents .claude/hooks .claude/skills .codex/agents scripts .githooks .semgrep -type f ! -name .DS_Store | sort | while IFS= read -r f; do put "$f"; done
+# Agents and skills the kit no longer has. Removed only if you never edited them.
+for n in architect builder explorer debugger verifier data-migration-guard code-reviewer security-auditor; do
+  OLD="${OLD:-} .claude/agents/$n.md .codex/agents/$n.toml"
+done
+for n in ponytail-lean pstack-principles; do OLD="$OLD .claude/skills/$n/SKILL.md"; done
+for f in $OLD; do
+  [ -f "$DEST/$f" ] || continue
+  if git log --all --format=%H -- "$f" 2>/dev/null | while read -r c; do git rev-parse -q --verify "$c:$f" || true; done | grep -qx "$(git hash-object --no-filters "$DEST/$f")"; then
+    say "remove  $f (no longer used)"
+    if [ $DRY = 0 ]; then rm "$DEST/$f"; rmdir "$(dirname "$DEST/$f")" 2>/dev/null || true; fi
+  else say "keep    $f (you changed it; the kit no longer uses it)"; fi
+done
 put .codex/hooks.json
 put .factory/README.md
 for f in .codex/config.toml .factory/debt-ledger.md .github/workflows/factory-ci.yml .github/CODEOWNERS .mcp.json .env.example; do put_new "$f"; done

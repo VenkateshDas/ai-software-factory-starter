@@ -5,8 +5,10 @@ description: Proves an app works by using it like a real person in a browser and
 
 # Verify the app
 
+**Read `.factory/app-map.md` first.** It says how to start this app, sign in, and reach each feature. If it is missing, write it as you go, under 60 lines, from commands you ran and saw work: start and "ready" signal, test accounts and data, one line per main feature (how to reach it, what proves it works), gotchas. If it is wrong, correct it. Never write a password or key in it: say where to find them.
+
 1. **Start it.** Use the project's own dev command on a free port. Remember the process you started and stop only that one at the end.
-2. **Use it.** Do every "Done when" item from the spec in the browser (Chrome DevTools tools). For each, note what you did and what you saw.
+2. **Use it.** Do everything the user asked for (`01-goal.md`) in the browser (Chrome DevTools tools). For each, note what you did and what you saw, and check what happened behind the screen too: the saved record, the message sent, the charge made.
 3. **Try to break it.** Empty form, wrong input, double click, refresh halfway, back button, signed out, and a second user opening the first user's page.
 4. **Look at it.** Take screenshots at 1280px and 375px wide into `<run_dir>/proof/`, then open them and look. Check overlap, cut-off text, unreadable contrast, and missing empty, loading or error states.
 5. **Listen to it.** No console errors, no failed requests (4xx or 5xx) you did not cause on purpose.

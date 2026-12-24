@@ -17,7 +17,7 @@ You decide what to build and whether it is good. The factory handles the enginee
 | To understand | "Explain how login works, like I'm new here." |
 | A second opinion | "What is the simplest version of this?" |
 | To ship | "Ship it." |
-| To take it back | "Undo the last change." |
+| To take it back | "Undo the last change." With GitHub, you then press Merge on the link it gives you. |
 | To pause | "Set this aside, I want to work on something else." |
 | Help | "It's broken: when I click Save, nothing happens." |
 | To launch | "Can I launch this?" |
@@ -30,11 +30,11 @@ You decide what to build and whether it is good. The factory handles the enginee
 | Risk | Meaning | What you should do |
 | :--- | :--- | :--- |
 | Green | Looks and wording, small things | Glance at it and ship |
-| Amber | Handles input, packages or access | Try the two suggested things yourself |
+| Amber | Any other change to how the app works | Try the two suggested things yourself |
 | Red | Login, payments or stored data | Try it slowly, read the risk line, and ask for the safer option |
 
 ## What is automatic, and what is not
-**Enforced by scripts:** failing tests, deleted or skipped tests, common secret keys, open Supabase tables, missing reviews before "Ship it", and many destructive commands.
+**Enforced by scripts:** failing tests, deleted or skipped tests, common secret keys, open Supabase tables, a missing review before "Ship it", and many destructive commands.
 
 **Judged by AI, so sometimes wrong:** whether the design is good, whether a review found every bug, whether the feature is what you meant.
 

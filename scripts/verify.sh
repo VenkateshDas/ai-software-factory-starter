@@ -48,15 +48,22 @@ ALL_NEW_LINES="$(printf '%s\n' "$CHANGED" | grep -Ev '^(tests/kit/|scripts/verif
 
 # --- 1. Nobody made the checks weaker -------------------------------------------------
 echo "==> [1/4] Were tests or checks weakened?"
-SUPPRESS='(^|[^A-Za-z0-9_.])((test|it|describe|suite|context)\.(skip|only|todo)|xit|xtest|xdescribe|fit|fdescribe)[[:space:]]*\(|@pytest\.mark\.(skip|xfail)|pytest\.skip\(|unittest\.skip|t\.Skip\(|@ts-ignore|@ts-nocheck|@ts-expect-error|eslint-disable|biome-ignore|gitleaks:allow|nosemgrep|#[[:space:]]*(noqa|type:[[:space:]]*ignore)'
-HITS="$(printf '%s\n' "$NEW_LINES" | grep -E "$SUPPRESS" || true)"
+SUPPRESS='(^|[^A-Za-z0-9_.])(test|it|describe|suite|context)\.(skip|only|todo)[[:space:]]*\(|@pytest\.mark\.(skip|xfail)|pytest\.skip\(|unittest\.skip|t\.Skip\(|@ts-ignore|@ts-nocheck|@ts-expect-error[^A-Za-z]*$|eslint-disable|biome-ignore|gitleaks:allow|nosemgrep|#[[:space:]]*(noqa|type:[[:space:]]*ignore)'
+# Short names like fit() are ordinary functions outside test files. @ts-expect-error is fine with a reason.
+HITS="$({ printf '%s\n' "$NEW_LINES" | grep -E "$SUPPRESS"
+  printf '%s\n' "$CODE" | grep -E "$TEST_FILES" | added_lines "$BASE" | grep -E ': (.*[^A-Za-z0-9_.])?(xit|xtest|xdescribe|fit|fdescribe)[[:space:]]*\('; } || true)"
 [ -n "$HITS" ] && fail "New code switches off tests, types or lint rules. Fix the cause instead." "$HITS"
 
 count_tests() { grep -Ec '(^|[^A-Za-z0-9_.])(test|it)(\.each[^(]*(\([^)]*\))?)?[[:space:]]*\(|^[[:space:]]*(async )?def test_|^func Test|#\[(tokio::)?test\]' || true; }
+UNDOES="$(git log "$BASE..HEAD" --format=%B 2>/dev/null | sed -n 's/^Factory-Undoes: //p' || true)"
 while IFS= read -r f; do
   [ -n "$f" ] || continue
   grep -Fxq "$f" "$APPROVALS" 2>/dev/null && continue
   before="$(git show "$BASE:$f" 2>/dev/null | count_tests)"
+  for u in $UNDOES; do # undoing a feature takes its tests away too
+    earlier="$(git show "$u^1:$f" 2>/dev/null | count_tests)"
+    [ "$earlier" -lt "$before" ] && before="$earlier"
+  done
   after=0
   [ -f "$f" ] && after="$(count_tests < "$f")"
   [ "$after" -lt "$before" ] && fail "Tests were removed from $f ($before before, $after now). Restore them, or ask the user to approve adding this path to $APPROVALS."
@@ -69,8 +76,12 @@ echo "==> [2/4] Any passwords or keys exposed?"
 HITS="$({ git_q ls-files; untracked_files; } | grep -E '(^|/)\.env(\.[^/]+)?$' | grep -Ev '\.(example|sample|template)$' || true)"
 [ -n "$HITS" ] && fail "A .env file would be saved into the project history. Add it to .gitignore and untrack it." "$HITS"
 
-KEYS='AKIA[0-9A-Z]{16}|sk-(ant-|proj-)?[A-Za-z0-9_-]{24,}|(sk|rk)_live_[A-Za-z0-9]{16,}|whsec_[A-Za-z0-9]{24,}|sb_secret_[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|xox[abprs]-[A-Za-z0-9-]{20,}|-----BEGIN ([A-Z]+ )?PRIVATE KEY-----'
-HITS="$(printf '%s\n' "$ALL_NEW_LINES" | grep -E -- "$KEYS" | cut -d: -f1 | sort -u || true)"
+KEYS='AKIA[0-9A-Z]{16}|(sk|rk)_live_[A-Za-z0-9]{16,}|whsec_[A-Za-z0-9]{24,}|sb_secret_[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|xox[abprs]-[A-Za-z0-9-]{20,}|-----BEGIN ([A-Z]+ )?PRIVATE KEY-----'
+# "sk-" also ends ordinary words (task-, risk-), so such a key must stand alone and mix digits and capitals.
+SK='(^|[^A-Za-z0-9_-])sk-[A-Za-z0-9_-]{24,}'
+SK_LINES="$(printf '%s\n' "$ALL_NEW_LINES" | grep -E -- "$SK" | while IFS= read -r l; do
+  printf '%s\n' "$l" | grep -oE -- "$SK" | grep '[0-9]' | grep -q '[A-Z]' && printf '%s\n' "$l"; done || true)"
+HITS="$({ printf '%s\n' "$ALL_NEW_LINES" | grep -E -- "$KEYS"; printf '%s\n' "$SK_LINES"; } | grep . | cut -d: -f1 | sort -u || true)"
 [ -n "$HITS" ] && fail "A real-looking secret key is in these files. Move it to .env, and replace the key if it was ever shared:" "$HITS"
 
 # Public prefixes ship to every visitor's browser. Keys designed to be public (Firebase, Supabase anon, Mapbox) are fine.

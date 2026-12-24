@@ -14,7 +14,7 @@ for src in .claude/agents/*.md; do
   field() { awk -v k="$1" '/^---$/{n++; next} n==1 && index($0, k ": ")==1 {print substr($0, length(k)+3)}' "$src"; }
   skills="$(awk '/^---$/{n++; next} n==1 && /^  - /{print $2}' "$src" | paste -sd, - | sed 's/,/, /g')"
   effort=medium
-  case "$(field model)" in opus) effort=high ;; haiku) effort=low ;; esac
+  case "$(field model)" in opus|inherit) effort=high ;; haiku) effort=low ;; esac
   new="$(
     echo "# Generated from $src by scripts/sync-codex.sh. Edit that file instead."
     printf 'name = "%s"\n' "$name"

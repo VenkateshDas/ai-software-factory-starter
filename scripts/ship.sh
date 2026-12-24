@@ -34,22 +34,26 @@ sync_main
 if [ -n "$(git status --porcelain)" ]; then git add -A; git commit -q -m "$SUMMARY"; fi
 if git merge-base --is-ancestor HEAD "$MAIN"; then stop "There is nothing new to ship."; fi
 
-# Required reviews must exist, pass, and cover the code as it is now.
+# Every app change needs one passing review of the code as it is now, unless it is plainly harmless.
 CLASS="$(./scripts/classify-diff.sh)"
 RISK="$(printf '%s' "$CLASS" | json_get risk_level)"
-need() { # need <classify flag> <report file> <who>
-  [ "$(printf '%s' "$CLASS" | json_get "$1")" = true ] || return 0
-  [ -z "$SKIP" ] || return 0
-  local f="$RUN_DIR/$2" sha
-  [ -f "$f" ] || stop "$3 has not checked this change yet ($f is missing)."
-  [ "$(json_get verdict < "$f")" = PASS ] || stop "$3 did not pass this change. See $f."
-  sha="$(json_get reviewed_sha < "$f")"
-  git rev-parse --verify -q "${sha:-none}^{commit}" >/dev/null || stop "$f must name the commit it checked in \"reviewed_sha\"."
-  [ -z "$(git_q diff --name-only "$sha" HEAD -- | grep -Eiv "$DOC_FILES" || true)" ] || stop "The code changed after $3 checked it. Run that check again."
-}
-need code_review 03-review.json "@reviewer"
-need migration_guard 03-migration.json "@data-migration-guard"
-need ui_verify 04-verify.json "@verifier"
+REVIEWED="not needed"
+if [ -z "$SKIP" ] && [ "$(printf '%s' "$CLASS" | json_get code_review)" = true ]; then
+  REVIEW="$RUN_DIR/03-review.json"
+  [ -f "$REVIEW" ] || stop "@reviewer has not checked this change yet ($REVIEW is missing)."
+  LOSSES="$(json_get proven_losses < "$REVIEW" || true)"
+  [ -n "$LOSSES" ] || stop "$REVIEW must list \"proven_losses\" (use [] for none)."
+  [ "$LOSSES" = "[]" ] || stop "The review proved a way to lose money, private data or saved data. Fix it first, even if it was there before. See $REVIEW."
+  [ "$(json_get verdict < "$REVIEW")" = PASS ] || stop "@reviewer did not pass this change. See $REVIEW."
+  SHA="$(json_get reviewed_sha < "$REVIEW")"
+  git rev-parse --verify -q "${SHA:-none}^{commit}" >/dev/null || stop "$REVIEW must name the commit it checked in \"reviewed_sha\"."
+  [ -z "$(git_q diff --name-only "$SHA" HEAD -- | grep -Eiv "$DOC_FILES" || true)" ] || stop "The code changed after @reviewer checked it. Run that check again."
+  REVIEWED="passed"
+  if [ "$(git hash-object --no-filters "$REVIEW")" != "$(cat "$(state_dir)/review-receipt" 2>/dev/null)" ]; then
+    REVIEWED="passed, but written down by the agent that built it"
+    echo "NOTE: this review did not come straight from the reviewer, so it is weaker proof. Tell the user."
+  fi
+fi
 
 # Bring in anything that landed on main meanwhile, then re-check the combination.
 if ! git merge-base --is-ancestor "$MAIN" HEAD; then
@@ -59,10 +63,11 @@ fi
 
 TRAILERS="Factory-Task: $TASK_ID
 Factory-Risk: $RISK"
-if [ -n "$SKIP" ]; then TRAILERS="$TRAILERS
-Factory-Review: skipped ($SKIP)"; fi
+if [ -n "$SKIP" ]; then REVIEWED="skipped ($SKIP)"; fi
+TRAILERS="$TRAILERS
+Factory-Review: $REVIEWED"
 
-if [ "$LOCAL" = 0 ] && git remote get-url origin >/dev/null 2>&1 && command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+if [ "$LOCAL" = 0 ] && github_ready; then
   git push -q -u origin "$BRANCH"
   URL="$(gh pr view "$BRANCH" --json url,state -q 'select(.state=="OPEN").url' 2>/dev/null || true)"
   [ -n "$URL" ] || URL="$(gh pr create --base "$MAIN" --head "$BRANCH" --title "$SUMMARY" --body "$TRAILERS")"

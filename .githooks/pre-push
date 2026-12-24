@@ -1,7 +1,22 @@
 #!/usr/bin/env bash
-# .githooks/pre-push — Nothing leaves this computer until the checks pass. Works with any agent, or none.
+# .githooks/pre-push — Nothing leaves this computer until the checks pass, and nothing reaches the main branch
+# except through ship.sh or undo.sh. Works with any agent, or none.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 . scripts/lib.sh
+
+MAIN="$(default_branch)"
+while read -r _ local_sha remote_ref remote_sha; do
+  [ "$remote_ref" = "refs/heads/$MAIN" ] || continue
+  case "$local_sha" in *[!0]*) ;; *) echo "REFUSED: this would delete '$MAIN' on GitHub." >&2; exit 1 ;; esac
+  case "$remote_sha" in *[!0]*) ;; *) continue ;; esac # the first push of a new project
+  FOUND="$(unshipped_commits "$remote_sha" "$local_sha")"
+  if [ -n "$FOUND" ]; then
+    { echo "REFUSED: these changes were never shipped with ./scripts/ship.sh, so nobody reviewed them:"; printf '%s\n' "$FOUND" | head -n 5
+      echo "Put them on a task branch (./scripts/start-task.sh) and ship them from there."; } >&2
+    exit 1
+  fi
+done
+
 [ "$(cat "$(state_dir)/verified" 2>/dev/null)" = "$(tree_fingerprint) $(base_commit)" ] && exit 0
-exec ./scripts/verify.sh
+exec ./scripts/verify.sh </dev/null

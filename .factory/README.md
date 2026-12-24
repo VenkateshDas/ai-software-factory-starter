@@ -2,19 +2,15 @@
 
 `./scripts/start-task.sh` creates `.factory/runs/<task-id>/` (not saved to git). Agents pass file paths, not walls of text.
 
-| File | Written from | Used by |
+| File | Written by | Used by |
 | :--- | :--- | :--- |
 | `00-meta.json` | `start-task.sh` | everyone |
-| `00-map.md` | `@explorer`, large projects only | `@architect` |
-| `01-spec.md` | `@architect`, after the user answered | everyone |
-| `02-build.json` | `@builder` | lead |
-| `02-debug.md` | `@debugger`, after 2 failures | `@builder` |
-| `03-review.json` | `@reviewer` | `ship.sh` |
-| `03-migration.json` | `@data-migration-guard` | `ship.sh` |
-| `04-verify.json` + `proof/` | `@verifier` | `ship.sh`, user |
+| `01-goal.md` | main agent: your own words, plus what it decided for you | `@reviewer` |
+| `03-review.json` | `@reviewer`, before shipping. Saved by a hook in Claude Code, by the main agent in Codex | `ship.sh` |
+| `proof/` | `verify-app` skill | you |
 
 `.factory/runs/last-verify.json` holds the latest result of `verify.sh`.
 
-`ship.sh` reads two fields from each required report: `verdict` must be `PASS`, and `reviewed_sha` must be a commit after which no code changed.
+`ship.sh` reads three fields from the review: `verdict` must be `PASS`, `proven_losses` must be `[]`, and `reviewed_sha` must be a commit after which no code changed.
 
 Saved to git: `debt-ledger.md` (shortcuts taken on purpose) and, if you create it, `test-removal-approved` (one test file path per line that you allow to lose tests).

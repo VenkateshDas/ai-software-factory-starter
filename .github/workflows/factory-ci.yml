@@ -50,7 +50,7 @@ jobs:
         run: |
           ./scripts/classify-diff.sh "$BASE" | jq -r '
             "## Risk: \(.risk_level | ascii_upcase)", "", (.reasons[] | "- " + .),
-            "", "Needs: " + ([if .code_review then "code review" else empty end, if .security_audit then "security audit" else empty end, if .migration_guard then "data safety check" else empty end, if .ui_verify then "try it in a browser" else empty end] | if length == 0 then "nothing special" else join(", ") end)' >> "$GITHUB_STEP_SUMMARY"
+            "", "Needs: " + ([if .code_review then "a review before shipping (\(.focus | join(", ")))" else empty end, if .ui_verify then "try it in a browser" else empty end] | if length == 0 then "nothing special" else join(", ") end)' >> "$GITHUB_STEP_SUMMARY"
           if [ -f .factory/runs/last-verify.json ]; then
             jq -r '"", "**Checks:** \(.status)", (.gaps[] | "- Not checked: " + .)' .factory/runs/last-verify.json >> "$GITHUB_STEP_SUMMARY"
           fi

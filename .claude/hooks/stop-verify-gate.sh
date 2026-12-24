@@ -32,7 +32,7 @@ fi
 echo "$TRIES" > "$COUNTER"
 {
   echo "The checks failed, so this is not done (repair attempt $TRIES of 3)."
-  if [ "$TRIES" -ge 2 ]; then echo "Guessing has not worked: use @debugger to find the root cause."; fi
+  if [ "$TRIES" -ge 2 ]; then echo "Guessing has not worked: follow the root-cause skill before changing anything else."; fi
   if [ "$TRIES" = 3 ]; then echo "If you cannot fix it now, tell the user plainly that it is not working and give the three ways out from AGENTS.md."; fi
   tail -n 40 "$LOG"
 } >&2

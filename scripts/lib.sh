@@ -5,8 +5,9 @@
 EMPTY_TREE="4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
 # Files that belong to the kit itself, not to the user's app.
-KIT_PATHS='^(\.claude/|\.codex/|\.agents/|\.githooks/|\.github/|\.semgrep/|\.factory/|\.mcp\.json$|AGENTS\.md$|CLAUDE\.md$|install\.sh$|tests/kit/|benchmarks/(tasks/|run\.sh|score\.mjs)|scripts/(lib|bootstrap|verify|classify-diff|start-task|ship|undo|sync-codex)\.sh$|scripts/check-deps\.mjs$)'
+KIT_PATHS='^(\.claude/|\.codex/|\.agents/|\.githooks/|\.github/|\.semgrep/|\.factory/|\.mcp\.json$|AGENTS\.md$|CLAUDE\.md$|install\.sh$|tests/kit/|benchmarks/(tasks/|(run|grade|check-tasks)\.sh|score\.mjs)|scripts/(lib|bootstrap|verify|classify-diff|start-task|ship|undo|sync-codex)\.sh$|scripts/(check-deps|prove-tests)\.mjs$)'
 DOC_FILES='\.(md|mdx|txt|png|jpe?g|gif|svg|ico|webp|pdf)$'
+STYLE_FILES='\.(css|scss|sass|less)$'
 TEST_FILES='(^|/)(tests?|__tests__|spec|e2e)/|[._-](test|spec)\.[A-Za-z]+$|(^|/)test_[^/]+\.py$|_test\.(go|py)$'
 
 git_q() { git -c core.quotepath=off "$@"; }
@@ -85,6 +86,18 @@ tree_fingerprint() {
   GIT_INDEX_FILE="$tmp/index" git write-tree
   rm -r "$tmp"
 }
+
+# Commits on the way to main that change the app without having gone through ship.sh or undo.sh.
+unshipped_commits() { # unshipped_commits <from> <to>
+  local c
+  git rev-list --first-parent "$1..$2" 2>/dev/null | while IFS= read -r c; do
+    git log -1 --format=%B "$c" | grep -Eq '^Factory-(Task|Undoes): ' && continue
+    git_q diff --name-only "$c^1" "$c" -- 2>/dev/null | grep -Ev "$KIT_PATHS" | grep -Eiv "$DOC_FILES|$STYLE_FILES" | grep -q . || continue
+    git log -1 --format='%h %s' "$c"
+  done
+}
+
+github_ready() { git remote get-url origin >/dev/null 2>&1 && command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; }
 
 state_dir() {
   local d
